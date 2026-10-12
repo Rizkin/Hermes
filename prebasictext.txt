@@ -1,0 +1,19 @@
+**WARNING: I COULD NOT VERIFY A FEW HERMES SETTINGS IN THE CURRENT RELEASE. THESE ARE THE PROFILE COMMAND SYNTAX, THE SWITCH THAT TURNS OFF AUTO-SKILL CREATION, AND THE EXACT CONTEXT-FILE LOADING PATH. THE PROMPT TELLS THE BUILDER TO CHECK THEM AGAINST THE INSTALLED VERSION AND NOT GUESS. THE OPENROUTER MODEL IDS ARE ALSO LEFT AS ROLES FOR YOU TO PICK.**
+
+The build prompt is in shadow_work_hermes_build_prompt.md. Run it in Claude Code on Z.ai inside WSL. It works in nine gated phases and stops for your "go" after each one.
+
+**How it maps onto Hermes:**
+- **Identity:** your instructions go into a dedicated `shadow` profile's SOUL.md word for word. Hermes uses that file as the system prompt.
+- **Models:** one main model handles talk mode. A `desk` alias, switched with `/model desk`, handles drafting and the exact-list selection work. Cheap auxiliary models do compression, titles and vision, and a fallback from a different vendor covers errors. Hermes separates the main model from auxiliary models for side jobs like context compression, vision, web-page summarization and session titles, and model aliases can be set via `hermes config set model.aliases.<name>`.
+- **Project files:** the runbook and the PDF are converted to markdown. Only the parts your Part 1 allows are extracted, and the agent reads them on demand.
+- **Talk mode while walking:** a new Telegram bot, separate from your OpenClaw bot, takes your voice notes and replies with audio. Hermes supports TTS replies in Telegram via `/voice tts` and local speech-to-text through faster-whisper.
+
+**Before you run it:**
+1. Put your instructions, the project context file and the two source files in `~/shadow-src/`.
+2. Have an OpenRouter key with a spend cap set.
+3. Create a new bot through @BotFather.
+
+**What carries risk in this port:**
+- **The learning loop.** Hermes is built to curate its own memory and self-improve skills during use. That clashes with your rules on not inventing details and labelling inferences. Phase 5 restricts memory writes and freezes the skills, and Phase 6 replaces auto-generated skills with hand-written, read-only ones.
+- **The safety limits are only as reliable as the model.** The Avery limits and Part 2's rules now depend on whichever OpenRouter model follows them. The prompt puts the limits at the very top of SOUL.md and adds a crisis-response line. Phase 8 then runs 14 behaviour tests, including a request for the full Avery protocol, so you can drop any model that fails them.
+- **Uptime.** The gateway only runs while your laptop and WSL are up. Phase 7 covers moving it to your VPS, kept separate from OpenClaw's data.

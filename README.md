@@ -1,0 +1,34 @@
+# Shadow_work — Hermes Port Staging
+
+Staging directory for porting the **Shadow_work** coaching project (Self-Authoring Suite) onto a dedicated, isolated [Hermes Agent](https://github.com/NousResearch/hermes-agent) profile named `shadow` (Windows 11 + WSL2, OpenRouter as the only LLM provider).
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `shadow_work_hermes_build_prompt.md` | The build prompt. A 9-phase, gated build plan for a builder agent (run in Claude Code on Z.ai inside WSL). Covers: isolated profile install, OpenRouter per-job model routing, knowledge conversion, SOUL.md identity, memory/skill lockdown, hand-written read-only skills, Telegram voice mode, 14 behaviour tests, hand-over. |
+| `prebasictext.txt` | Pre-read summary of the build prompt: how it maps onto Hermes features, prerequisites, and the three known risks. |
+| `.zcodeignore` | ZCode workspace file-search ignore rules (default boilerplate). |
+| `.env` | **Untracked on purpose.** Holds live API keys (OpenRouter, Anthropic, OpenAI, GitHub, job-search services). Excluded via `.gitignore`. |
+
+## Source inputs (not in this repo)
+
+The build prompt expects four input files staged in `~/shadow-src/` **inside WSL** before building:
+
+- `instructions.md` — full project instructions (Part 1 standing instructions + Part 2 original Self-Authoring prompt)
+- `project_context.md` — current project state
+- `Mental_Game_of_Poker_2_Runbook.docx`
+- `Combined_Chase_Hughes_Materials_3_2MB.pdf` (referred to in Part 1 as `Combined_Hughes_Opthink_FINAL.pdf`)
+
+These are personal/coaching material and are deliberately kept out of version control.
+
+## Usage
+
+1. Stage the four input files in `~/shadow-src/` in WSL.
+2. Run `shadow_work_hermes_build_prompt.md` in a coding agent inside WSL.
+3. The build is gated: it stops for approval after each of the 9 phases.
+
+## Notes
+
+- Local repo only — no remote. If pushing anywhere later, use a **private** remote; the coaching content is personal.
+- The OpenRouter key used by the `shadow` profile should have a monthly spend cap set in the OpenRouter dashboard (see Phase 2 of the build prompt).
