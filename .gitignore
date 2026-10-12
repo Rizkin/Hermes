@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 
+# Personal project source files (local reference only, per user request)
+Project Files/
+
 # OS junk
 Thumbs.db
 .DS_Store

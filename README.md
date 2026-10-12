@@ -13,14 +13,12 @@ Staging directory for porting the **Shadow_work** coaching project (Self-Authori
 
 ## Source inputs (not in this repo)
 
-The build prompt expects four input files staged in `~/shadow-src/` **inside WSL** before building:
+The real project inputs live locally in `Project Files/` (**gitignored on purpose** — personal/coaching material) and are staged into `~/shadow-src/` inside WSL before building:
 
-- `instructions.md` — full project instructions (Part 1 standing instructions + Part 2 original Self-Authoring prompt)
-- `project_context.md` — current project state
+- `instructions.md` — full project instructions (Part 1 standing instructions + Part 2 original Self-Authoring prompt); local source: `Project Files/project_instructions.txt`
+- `project_context.md` — current project state; local source: `Project Files/# Shadow_work — Project Context (Self-Authoring Suite).txt`
 - `Mental_Game_of_Poker_2_Runbook.docx`
 - `Combined_Chase_Hughes_Materials_3_2MB.pdf` (referred to in Part 1 as `Combined_Hughes_Opthink_FINAL.pdf`)
-
-These are personal/coaching material and are deliberately kept out of version control.
 
 ## Usage
 
