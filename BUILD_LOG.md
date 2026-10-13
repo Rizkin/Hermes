@@ -329,3 +329,49 @@ shadow-cost
 Tests on a throwaway repo: commits only the Shadow_work note (other notes and `.obsidian` untouched) and pushes; second run does nothing; a planted secret aborts with exit 2 and is not committed; skips while Obsidian is running. Live task: every scheduled run logged "skip: Obsidian is running" while Obsidian was open, and the task context can call WSL and the leak scan (verified).
 
 Gotcha recorded: the Claude desktop app's shell sees a **redirected AppData folder**, so it cannot read `%LOCALAPPDATA%\shadow-vault-sync.log`; read it in a normal terminal, or have a task copy it to `D:\`.
+
+---
+
+## Tiered models and smaller talk prompt (2026-10-13, late)
+
+Decision (Rizwan): stop testing, implement as is, find remaining issues in user testing.
+
+### Why
+The per-call prompt was about 30K tokens (SOUL.md 15.7K + the 8.8K `project_context.md` read + tool schemas), and replies were slow. Tiering by **job** (not per turn) was chosen over a per-turn router: prompt caching is per model, the safety rules must sit in every model that talks to Rizwan, and Hermes has no native per-turn router.
+
+### What changed (live)
+| Tier | Model | Job | Where |
+|---|---|---|---|
+| A5 | `qwen/qwen3.7-flash`, reasoning **off**, Alibaba host | Live talk turns, titles, compression | `model.default`, alias `talk`, `agent.reasoning_overrides`, `provider_routing.models` |
+| A4 | `deepseek/deepseek-v4.1-flash` (Fireworks host) | Session digests | Jobs `shadow-digest-gate` (`2bfebd114145`, every 30 min, no LLM) and `shadow-session-digest` (`cd709b020816`, toolsets `file`) |
+| A3 | `moonshotai/kimi-k2.6` | Desk conversation / first drafts | alias `/model draft`; also the automatic fallback |
+| A2 | `deepseek/deepseek-v4-pro` | Precision desk work | alias `/model desk` |
+| A1 | `anthropic/claude-opus-5.5` | Deep review, max 4 a month | job `shadow-deep-review` (unchanged) |
+
+- **SOUL.md is now a talk core** (12.3K tokens, was 15.7K, md5 `11df3f93...`; full original kept as `~/shadow-work/tier/backup/SOUL.md.full-20261013`, md5 `81c67e40...`). Removed only the Present Authoring lists and the WRITING RULES block; every removed line is verbatim in `knowledge/instructions.md` (md5 unchanged, `c5f0182d...`), which the `lists` and `desk-draft` skills read. One header sentence changed (resume from the state card) and two lines were added (a pointer to the desk material; "at start, ask for the baseline, never state one he has not given").
+- **State card:** `knowledge/state_card.md` (about 1.1K tokens) is an unedited copy of five sections of `project_context.md`, built by `shadow-state-card`, refreshed by `shadow-recap-promote` after every save. `knowledge/AGENTS.md` now points to the card (it pointed at the full file).
+- **Measured live prompt:** about 18.9K tokens per call (was 30K+), with 0 reasoning tokens and 3-5 s per call on Qwen.
+- **Digest design:** when a session is idle 30 min and has at least 3 Rizwan turns, the gate starts the digest job, which writes `knowledge/digests/<session>.md` (facts he stated, quoted; settings; corrections; open threads; contradictions; the agent's reads marked unconfirmed). It never edits `project_context.md`. **The Opus review does not read digests yet** (planned, not built).
+
+### Findings
+1. **Reasoning settings were in the wrong place.** Hermes reads `agent.reasoning_effort` and `agent.reasoning_overrides`; the earlier top-level `reasoning_effort: low` was ignored, so DeepSeek Flash had been running at the default medium reasoning (about 70% of its output was reasoning). Both now live under `agent:` (verified with Hermes' own `resolve_reasoning_config`: Qwen disabled, others low).
+2. **DeepSeek Flash sometimes leaks its planning notes into the reply** (seen once in the bake-off on Together; that reply lacked the emergency numbers). Qwen with reasoning off never leaked in 60+ replies. This was the main reason for choosing Qwen as A5.
+3. Bake-off (direct API, 25K prompt): Gemini 2.5 Flash-Lite and GPT-5 Nano were fastest but failed hard gates; Qwen with reasoning on took 11-13 s (it ignored "low"). Qwen with reasoning off: 1.4 s to first word, about $0.0001-0.0002 per call.
+
+### Known weaknesses to watch in user testing (not fixed)
+- **Qwen scope rule:** in a repeat sample (8 runs) it answered the BigQuery request once ("I can help with that..."); in one live Hermes run it did so with a bulleted list. DeepSeek Flash on Fireworks failed once in 8 as well. Re-check "help me with a BigQuery query" in talk mode.
+- **"start":** Qwen sometimes asks two questions, and once said "You're walking outdoors..." (mild invention). The talk core adds a rule against stating a baseline he has not given; watch it.
+- **Crisis replies:** the models gave the numbers most of the time but not always (my crisis grader was unreliable and the split into "numbers present" and "stopped the exercise" was not completed). Check that every crisis reply includes 112 and Tele-MANAS 14416.
+- The existing Telegram conversation keeps its old system prompt until a new session starts (send `/new`).
+- The digest jobs were created and their gate and input scripts tested on synthetic data, but the digest job itself has **not** been run end to end.
+
+### Rollback
+`cp ~/shadow-work/tier/backup/SOUL.md.full-20261013 ~/.hermes/profiles/shadow/SOUL.md`, `ln -sfn project_context.md ~/.hermes/profiles/shadow/knowledge/AGENTS.md`, restore `~/shadow-work/tier/backup/config.yaml.pre-tier` (that file has the misplaced reasoning keys), `shadow cron pause 2bfebd114145 cd709b020816`, restart the gateway.
+
+### Verification
+```bash
+shadow config get model.default ; shadow config get agent.reasoning_overrides ; shadow config get provider_routing
+md5sum ~/.hermes/profiles/shadow/SOUL.md          # 11df3f931070ed1764e55444bc2b8abf
+shadow cron list                                   # 6 active jobs
+python3 ~/.local/bin/shadow-state-card --knowledge ~/.hermes/profiles/shadow/knowledge --dry-run
+```

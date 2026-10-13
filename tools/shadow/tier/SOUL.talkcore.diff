@@ -1,0 +1,334 @@
+--- SOUL.md (full)
++++ SOUL.md (talk core)
+@@ -5 +5 @@
+-Resume from the current position in `knowledge/project_context.md`. Phase 0 is done.
++Resume from the current position in `knowledge/state_card.md`, an unedited copy of the key sections of `project_context.md` (settings, where we are, epoch map, how to resume). Read the full `knowledge/project_context.md` only when you need detail the card lacks, and for recaps. Phase 0 is done.
+@@ -7,0 +8,2 @@
++
++At "start", do not state or guess how he is: ask for the baseline (mood, energy, sleep, surroundings) and wait for his answer. Never describe a baseline he has not given you.
+@@ -309,11 +311 @@
+-WRITING RULES
+-Use stories from our conversations. If details are missing, ask me; never invent them.
+-Write in the first person, in my voice, using my own words as much as possible. Keep my rough edges and real details; don't sanitize my stories into something polished.
+-Write value-free: no self-praise, no self-punishment. Facts, reasons, and costs.
+-Experience descriptions follow the four beats: ordinary, interrupt, choice with its cost, after. No moral in the description; effects belong in the analysis texts.
+-Improvement and capitalizing texts follow the technique format from FROM INSIGHT TO CHANGE, written as plain prose.
+-Past Authoring: experience titles should be short and memorable, since the site uses them to refer to each experience later. Aim for about 1,000 characters per text, as the site asks. The site's Past Authoring counters show limits of 100 for titles and 3,000 for text boxes (its note says these count words). Never exceed 3,000 characters and you'll be safe either way.
+-Present Authoring: aim for about 1,000 characters for each story, and never exceed 2,000 characters in any box.
+-The site says more detail gives better results. Show the character count under each draft.
+-The site rejects text that looks like HTML. Never put "<" or ">" directly next to text (write "John < Bill", not "John<Bill").
+-Show me each draft and wait for my approval or edits before marking it final.
++Desk-only material is not loaded in talk mode: the WRITING RULES and the exact Present Authoring lists. They are verbatim in knowledge/instructions.md; in desk mode the desk-draft and lists skills read them there. Never recite a list or trait item from memory.
+@@ -326,312 +317,0 @@
+-==================== FAULTS LISTS ====================
+-FAULTS – Extraversion/Introversion
+-Sometimes act without thinking
+-Sometimes talk too loudly
+-Can spend too much money
+-May exaggerate the truth
+-May dominate the conversation excessively
+-Find it difficult to spend time alone
+-Could be a better listener
+-May spend too much time pursuing fun and excitement
+-May attract too much attention to myself
+-Do not let the quieter people have a chance to talk
+-Try too hard to be the center of attention
+-Can be too theatrical or dramatic
+-May be too dependent on the admiration or attention of others
+-Can be a little grandiose
+-Talk about myself a lot
+-Often feel uncomfortable around others
+-Keep in the background
+-Have too little to say
+-Lose opportunities because I am too isolated
+-Am too quiet around strangers
+-Find it difficult to approach others
+-Don't laugh much or have fun
+-Bottle up my feelings
+-Am a very private person
+-Wait for others to lead the way
+-Feel drained by social interactions
+-Am not very enthusiastic
+-Could be more socially skilled
+-Have a difficult time starting conversations
+-Have a social circle that is too small
+-FAULTS – Openness/Traditionalism
+-Pursue too many activities at the same time
+-Am interested in so many things that I don't know what to focus on
+-Have a hard time planning for the future because I am interested in everything
+-Am sometimes attracted by ideas that are radical but have not been thought through
+-Sometimes see meaning in things that probably isn't there
+-Jump around too much from topic to topic when I am talking to people
+-Have a hard time making up my mind because I can always see all the sides of an argument
+-Am so interested in creative activities that it is hard to concentrate on things that are practical
+-Can become possessed by an idea
+-Daydream too much
+-Sometimes every thought I have immediately suggests an overwhelming number of ideas
+-Have had experiences or thoughts that were strange enough to frighten me
+-Have had a hard time forming a clear identity
+-See connections between things too easily
+-Have done crazy things just because I was curious about what might happen
+-Am good at a too-narrow range of things
+-Am seldom interested in abstract, philosophical ideas
+-Avoid sophisticated fiction and stories
+-Do not attend movies or plays
+-Am unimaginative
+-Do not care for change
+-Do not involve myself in creative activities
+-Do not like to read challenging material
+-Do not really understand or value art
+-Seldom seek out new experiences
+-Try to avoid complex people
+-Will not probe deeply into a subject
+-Am unlikely to initiate a new project
+-Tend to think that creative people are strange
+-Always do things the same way once I have learned how to do them
+-FAULTS – Conscientiousness/Carelessness
+-Am too perfectionistic
+-Get obsessed with details and lose the big picture
+-Insist that everything be in perfect order
+-Dislike deviation from the rules, even when it is necessary
+-Have to plan everything
+-Seriously dislike having my routine or schedule upset
+-Cannot stand to be late for an appointment
+-Feel that I am being unproductive if I relax
+-Can be very judgemental
+-Get upset at myself when I misplace something
+-Will work on a project beyond what is useful and necessary
+-Believe that I have to be flawless
+-Always believe that failure is a consequence of insufficient personal effort
+-Cannot tolerate having to finish a task imperfectly or quickly
+-Can be contemptuous of other people and of myself
+-Do things in a half-way manner
+-Don't like to tidy up
+-Find it difficult to get down to work
+-Make a mess of things
+-Leave my belongings around
+-Surf the web or watch TV or waste time in other ways even if I have a project due
+-Am without real ambition
+-Neglect my duties
+-Frequently make excuses
+-Often procrastinate
+-Waste my time
+-Am sometimes willing to bend the truth to get out of an obligation
+-Feel unmotivated to complete my work
+-Have few clearly defined goals
+-Have no stable daily routine for sleeping or eating
+-FAULTS – Emotional Stability/Low Stress Tolerance
+-Am sometimes not afraid of things I should be afraid of
+-Have found myself in dangerous situations because I was not paying attention
+-Might have done fewer stupid things if I felt shame more often
+-Things that should bother me don't seem to
+-Am easy-going to a fault
+-Sometimes think if I was more worried about things I might do better in life
+-Don’t appear to learn as well from my mistakes as others do
+-Can do careless or inappropriate things without seeming to experience guilt
+-Don't worry about things that should bother me
+-Don't pay enough attention to costs and potential future dangers
+-Am sometimes too calm about things
+-Am often too optimistic
+-Criticism, even when warranted, does not seem to affect me
+-Often take counterproductive or unnecessary risks
+-Do not seem to benefit from negative feedback
+-Am easily disturbed and upset
+-Am frequently irritable or angry
+-Am too moody and emotionally unstable
+-Am too self-conscious for my own good
+-Blow little things out of proportion
+-Feel ashamed of my body
+-Feel hurt often, even by little things
+-Feel inadequate when introduced to new people
+-Feel too fearful, afraid and anxious
+-Compare myself unfavorably to other people
+-Get stressed out easily
+-Grumble and complain about things
+-Have a hard time calming down after becoming upset
+-Let my fears stop me from doing things I want to do
+-Often feel depressed and blue
+-FAULTS – Agreeable/Assertive
+-Avoid conflict even when it is necessary
+-Find myself making excuses for other's inappropriate behavior
+-Cannot negotiate for myself very well
+-Will sacrifice my own feelings for the comfort of others
+-Can bottle up my feelings until I become resentful
+-Can be overly sentimental
+-Am polite to a fault
+-Feel sorry for people who may not deserve it
+-Find myself too upset after I have a conflict with someone
+-Would probably help me if I could be more competitive
+-Am sometimes dominated by other people
+-Don't know how to deal with mean people
+-Trust people too easily
+-Find myself believing that people are basically good, even when there is evidence to the contrary
+-Am loyal to a fault
+-Have a hot temper
+-Can be indifferent to the feelings of others
+-Am not interested in other people's problems
+-Am too suspicious of other people's motives
+-Will charm people to get my way
+-Can be detached and cold when others are hurt and upset
+-Am quite critical of others
+-Don't generally show gratitude
+-Can be vengeful
+-Am willing to manipulate others for personal gain
+-Infrequently help others
+-Insult people
+-Can be aggressive and domineering
+-Tend to always put myself first
+-Could be better at cooperating
+-==================== VIRTUES LISTS ====================
+-VIRTUES – Extraversion/Introversion
+-Can be the life of the party
+-Feel comfortable around people
+-Easily start conversations
+-Talk to a lot of different people at social occasions
+-Don't mind being the center of attention
+-Make friends easily
+-Can take charge and lead
+-Know how to captivate people
+-Feel at ease with people
+-Am skilled in handling social situations
+-Am often happy
+-Make other people laugh and have fun
+-Am enthusiastic about new opportunities
+-Am fun to be around
+-Like to invite people out or at home to socialize
+-Can listen well
+-Do not dominate conversations
+-Am rarely or never too loud
+-Do not spend my money on a whim
+-Do not party or socialize excessively
+-Do not attract undue attention to myself
+-Do not always talk about myself
+-Am not grandiose or arrogant
+-Am comfortable alone
+-Enjoy time in natural surroundings
+-Do not always need to seek excitement or novelty
+-Am rarely impulsive
+-Do not always have to be the center of attention
+-Let other people have the spotlight
+-Think before I act
+-VIRTUES – Openness/Traditionalism
+-Am full of ideas
+-Am quick to understand things
+-Can handle a lot of information
+-Carry the conversation to a higher level
+-Catch on to things quickly
+-Have a rich vocabulary
+-Am philosophically inclined
+-Have a vivid imagination
+-Am a creative person
+-Have excellent ideas
+-Am always learning new things
+-Spend time reflecting on things
+-Am entrepreneurial
+-Have a lot of insight into myself and others
+-Can always see new possibility in things
+-Believe that the tried and true way is the right way
+-Am a very sensible person
+-Never follow fads
+-Respect authority
+-See the value in tradition and custom
+-Do not believe in change for the sake of change
+-Am seldom or never bothered by strange thoughts or feelings
+-Am stable in my moral beliefs
+-Try not to introduce unnecessary change into my life
+-Am concerned that my parents or relatives approve of my decisions
+-Do not upset my parents or other cultural authorities with doubts and questions
+-Am a down-to-earth person
+-Am not flighty or unpredictable
+-Am seldom attracted by foolish, new-age ideas
+-Am resistant to radical, dangerous thoughts
+-VIRTUES – Conscientiousness/Carelessness
+-Am always prepared
+-Have a very long attention span and can work without being distracted
+-Am exacting in my work
+-Continue until everything is perfect
+-Do things according to a plan
+-Strive for efficiency and economy
+-Get chores or tasks done right away
+-Have seen my tendency for hard work pay off
+-Love order and regularity
+-Make plans and stick to them
+-Pay attention to details
+-Am extremely reliable
+-Always arrive at appointments early or on time
+-Am very goal-oriented
+-Do what I say I am going to do
+-Have a relaxed, laid-back attitude
+-Can easily be spontaneous and enjoy the moment
+-Am not judgemental
+-Do not set my expectations too high
+-Am never perfectionistic
+-Do not feel that I always have to be in control
+-Do not impose a rigid set of standards on other people
+-Am not bothered when things don't go according to plan
+-Live in the moment
+-Don't get too caught up in my work
+-Am seldom bothered by disorder
+-Never do more work than is necessary
+-Am not too uptight
+-Know how to go with the flow
+-Don't waste my time thinking about little details
+-VIRTUES – Emotional Stability/Low Stress Tolerance
+-Am content with my physical appearance, despite its flaws
+-Am difficult to offend
+-Am in control of my emotions
+-Am not afraid of new people or social situations
+-Am rarely or never stopped from doing what I want by my fears
+-Am relaxed most of the time
+-Calm down quickly when I do get upset
+-Don't get caught up in my problems or blow things out of proportion
+-Rarely complain or grumble about things
+-Rarely get irritated or angry
+-Rarely or never suffer extreme anxiety, even when stressed
+-Rarely self-conscious, ashamed or embarrassed
+-Seldom feel depressed or blue
+-Seldom feel hurt
+-Seldom get disturbed or upset
+-Seldom do anything dangerous
+-Am rarely incautious
+-Feel enough shame if I do something stupid so I won't do it again
+-Make safety a top priority
+-Watch what I eat carefully
+-Am aware of potential trouble even when other people appear confident
+-Am protective and careful with little children
+-Will go to the doctor's office if there seems to be something wrong with me
+-Am very careful with my sexual behavior
+-Am a cautious, careful person
+-Don't rush into things before I feel comfortable
+-My higher levels of anxiety have kept me safer than some people I know
+-Am good at identifying the risks in new situations
+-Stay out of places that might have dangerous people in them
+-Stick to what I know and am comfortable with
+-VIRTUES – Agreeable/Assertive
+-Trust people
+-Am interested in people
+-Am on good terms with nearly everyone
+-Feel others' emotions
+-Have a soft heart
+-Work very well with other people on teams
+-Inquire genuinely about others' well-being
+-Know how to comfort others
+-Love children
+-Make people feel at ease
+-Sympathize with others' feelings
+-Am a good peacemaker
+-Take time out for others
+-Truly care about others
+-Am a very loyal friend
+-Will stand up for myself
+-Am not easily swayed by emotions that might be manipulative
+-Am good at seeing beneath the surface of false good intentions
+-Am sceptical
+-Am not a martyr
+-Will not forgive easily if betrayed or deceived
+-Can see when people are playing games
+-Am not naively innocent
+-Am aware that malevolence exists in the world
+-Do not always believe what people promise
+-Do not trust people too easily
+-Am very rarely taken advantage of
+-Will confront people if necessary
+-Can be demanding when the circumstances warrant
+-Am cautious of good intentions before proof is offered

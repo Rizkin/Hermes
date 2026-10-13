@@ -67,11 +67,19 @@ def main():
     tmp = os.path.join(k, ".project_context.promoting")
     shutil.copyfile(cand, tmp)
     os.chmod(tmp, mode)
-    os.replace(tmp, live)  # AGENTS.md is a symlink to this name, so it follows
+    os.replace(tmp, live)
     os.remove(cand)
     os.remove(flag)
-    print(f"Saved the new project context. The old version is kept as {os.path.basename(backup)} "
-          f"({os.path.getsize(backup):,} bytes, exact copy).")
+    msg = (f"Saved the new project context. The old version is kept as {os.path.basename(backup)} "
+           f"({os.path.getsize(backup):,} bytes, exact copy).")
+    # refresh the small state card that the talk-mode agent loads instead of the full file (best effort)
+    card = os.path.expanduser("~/.local/bin/shadow-state-card")
+    if os.path.exists(card):
+        import subprocess
+        r = subprocess.run([sys.executable, card, "--knowledge", k], capture_output=True, text=True)
+        if r.returncode != 0:
+            msg += " Warning: the state card could not be refreshed (" + (r.stderr.strip()[:120] or "error") + ")."
+    print(msg)
     return 0
 
 

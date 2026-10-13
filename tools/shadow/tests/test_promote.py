@@ -14,7 +14,7 @@ def check(name, ok, d=""):
 def mk():
     d = tempfile.mkdtemp()
     shutil.copy2(ORIG, f"{d}/project_context.md"); os.chmod(f"{d}/project_context.md", 0o755)
-    os.symlink("project_context.md", f"{d}/AGENTS.md")
+    pass
     return d
 
 
@@ -35,7 +35,8 @@ check("valid save: reports once", rc == 0 and out.startswith("Saved the new proj
 check("backup is a byte-exact copy of the old file", len(bk) == 1 and md5(f"{d}/{bk[0]}") == before)
 check("backup name pattern YYYYMMDD-HHMM", bk and bk[0] == "project_context.backup-20261020-1200.md", str(bk))
 check("live equals candidate exactly", open(f"{d}/project_context.md", encoding="utf-8").read() == good)
-check("mode preserved + symlink intact", oct(os.stat(f"{d}/project_context.md").st_mode & 0o777) == "0o755" and os.path.islink(f"{d}/AGENTS.md") and "ZQXCANARY promoted" in open(f"{d}/AGENTS.md").read())
+check("mode preserved", oct(os.stat(f"{d}/project_context.md").st_mode & 0o777) == "0o755")
+check("state card refreshed from the promoted file", os.path.exists(f"{d}/state_card.md") and "A1. Settings" in open(f"{d}/state_card.md").read(), "(card script installed at ~/.local/bin)")
 check("candidate and flag removed", not os.path.exists(f"{d}/project_context.new.md") and not os.path.exists(f"{d}/.save_recap_requested"))
 rc, out = run(d); check("second run is a silent no-op", out == "")
 # 3 same-minute second save does not overwrite the first backup

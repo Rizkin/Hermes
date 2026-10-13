@@ -65,3 +65,14 @@ python3 ~/.local/bin/shadow-retro-gate --db $P/state.db --state $P/state/retro_s
 shadow config get model.default ; shadow config get memory.write_approval ; shadow tools list | grep enabled ; grep -c -E 'anthropic/|x-ai/' $P/config.yaml
 shadow-cost
 ```
+
+## 8. Update: tiered models and talk-core prompt (applied late 13 Oct 2026)
+
+Read BUILD_LOG section "Tiered models and smaller talk prompt" first. Summary of the new state:
+
+- **Main model is now Qwen3.7 Flash, reasoning off** (A5). Desk = DeepSeek V4 Pro (A2), `/model draft` = Kimi K2.6 (A3), fallback Kimi K2.6, deep review = Opus (A1, job). Session digests run on DeepSeek V4.1 Flash via Fireworks (A4). The earlier "main = DeepSeek V4.1 Flash" statements in this file and in `shadow_master_handover.md` are superseded.
+- **SOUL.md is a talk core** (md5 `11df3f931070ed1764e55444bc2b8abf`; the old full SOUL md5 `81c67e40913077e5ae4c55814eec05ba` is the rollback copy in `~/shadow-work/tier/backup/`). Update the protected-md5 list accordingly; `knowledge/state_card.md` is new (its md5 changes when a recap is saved, which is expected).
+- **Cron jobs are now six:** the four from section 2 plus `2bfebd114145` shadow-digest-gate (every 30 min) and `cd709b020816` shadow-session-digest.
+- **Config gotcha:** reasoning settings must live under `agent:` (`agent.reasoning_effort`, `agent.reasoning_overrides`). Top-level keys are silently ignored. When editing, use a validated atomic write and re-check with Hermes' `resolve_reasoning_config`.
+- **Open after this change (user testing will tell):** Qwen scope-rule and double-question lapses, crisis replies always containing 112 and 14416, a first end-to-end digest run, feeding digests to the Opus review, the existing Telegram chat needing `/new`, and the open items in section 4.
+- Spend at the end of this change: $7.63 of $12.

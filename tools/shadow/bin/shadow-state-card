@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""shadow-state-card --knowledge DIR [--out FILE] [--dry-run]
+
+Copies selected sections of project_context.md, unedited, into state_card.md (no model involved).
+Sections: "How to use this file", A1 Settings, B1 Where we are, B2 Epoch map, B14 How to resume.
+Atomic write; prints the size. The full file stays the source of truth.
+"""
+import argparse, os, re, sys
+
+WANT = [r"How to use this file", r"A1\.", r"B1\.", r"B2\.", r"B14\."]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--knowledge", required=True)
+    ap.add_argument("--out")
+    ap.add_argument("--dry-run", action="store_true")
+    a = ap.parse_args()
+    src = os.path.join(a.knowledge, "project_context.md")
+    out = a.out or os.path.join(a.knowledge, "state_card.md")
+    text = open(src, encoding="utf-8").read().split("\n")
+    heads = [n for n, l in enumerate(text) if re.match(r"^#{1,3} ", l)]
+    picked, found = [], []
+    for w in WANT:
+        for i, n in enumerate(heads):
+            if re.match(r"^#{2,3} " + w, text[n]):
+                end = next((m for m in heads[i + 1:] if re.match(r"^#{1,2} ", text[m])), len(text))
+                picked.append("\n".join(text[n:end]).rstrip())
+                found.append(w)
+                break
+    missing = [w for w in WANT if w not in found]
+    if missing:
+        print(f"ERROR: sections not found in project_context.md: {missing}", file=sys.stderr)
+        return 2
+    head = ("# State card (auto-copied from project_context.md; do not edit)\n\n"
+            "These are unedited copies of the sections of `project_context.md` needed to resume a session. "
+            "For anything else (story material, hypotheses, scripts, trait tracking), read the full `project_context.md`.\n")
+    body = head + "\n\n" + "\n\n".join(picked) + "\n"
+    if a.dry_run:
+        print(f"[dry-run] {len(body):,} chars ~{round(len(body)/3.8):,} tokens from {len(picked)} sections")
+        return 0
+    tmp = out + ".tmp"
+    open(tmp, "w", encoding="utf-8", newline="\n").write(body)
+    os.replace(tmp, out)
+    print(f"state card: {len(body):,} chars ~{round(len(body)/3.8):,} tokens ({len(picked)} sections)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
