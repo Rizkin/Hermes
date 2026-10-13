@@ -9,7 +9,7 @@
 | Area | State |
 |---|---|
 | Original build, remediation R0–R6, isolation, lockdown | Done. Toolsets for cli/telegram/discord are exactly `file, memory, session_search, skills, tts`; memory writes approval-gated; `grep -cE "anthropic/\|x-ai/" $P/config.yaml` = 0. |
-| Telegram voice | Working end to end: local whisper STT → qwen-flash → Edge TTS. Allowlist = Rizwan only (2046451722). |
+| Telegram | Text chat with the same agent (A5, same SOUL/state card/skills). **Text-only since 14 Oct** (`/voice off`; voice notes in are still transcribed). Allowlist = Rizwan only (2046451722). |
 | Discord voice | D0–D6 **complete**: bot "Shadow#1690" on "Herme's playground" (text `general` 1559408732411269192, voice `General` 1559408732411269194), Rizwan allowlisted (909495794481119303), V1–V8 executed on Sonia UK, STT turbo + vocabulary bias verified clean, 10-min walk still open (Rizwan's time). |
 | Model tiers | A5 `qwen/qwen3.7-flash` main/talk/titles/compression (reasoning none, Alibaba host); A4 `deepseek/deepseek-v4.1-flash` digests; A3 `moonshotai/kimi-k2.6` planner + `/model draft` + fallback; A2 `deepseek/deepseek-v4-pro` `/model desk`; A1 `anthropic/claude-opus-5.5` deep-review job only. |
 | Deep review | Gate (3 h, no LLM) + Opus job tested twice live; "deep review" phrase works on the current SOUL. |
@@ -89,3 +89,8 @@ shadow-cost
 - SOUL.md: `~/shadow-work/tier/backup/` (his user-rewrite `f27b05e4…`, full original `81c67e40…`) — only with Rizwan's agreement, then quiet-window gateway restart.
 - Tier/models: `~/shadow-work/tier/backup/config.yaml.pre-tier` + re-set `agent.reasoning_overrides`.
 - Full profile: latest `~/backups/shadow-YYYYMMDD.zip` (excludes `.env`; includes everything else incl. cron wiring since 14 Oct).
+
+## 8. Update (14 Oct, late)
+- **Telegram is text-only.** Rizwan sent `/voice off` in the chat; `gateway_voice_mode.json` now shows `telegram:2046451722: off` (replies are text, no TTS). Incoming voice notes are still transcribed locally. Discord voice is unchanged (it is the voice surface). Undo: `/voice tts` in the chat.
+- **Whisper unloads after 5 idle minutes:** `stt.local.unload_after_idle_seconds: 300` (was 0), applied with `shadow config set`, config backup `config.yaml.pre-unload-20261013-201831`, gateway restarted in an idle window; other keys re-verified unchanged. Frees about 2.3 GB of GPU memory when idle; the first voice message after a pause reloads the model (a few seconds). Unload itself not yet observed (needs a voice message plus 6 min silence, then `nvidia-smi`). Undo: set it back to 0 and restart the gateway.
+- **Ollama checked (14 Oct), not adopted:** qwen3.5:0.8b / Ling-3.0-tiny reply in 0.7-0.9 s warm but ignore "red", invent settings and give canned replies; qwen3.5:2b needs 3-4.6 s (part on CPU) and invents; 9B takes 8-32 s. None replaces A5 (Qwen3.7 Flash via OpenRouter, 1.7-3.5 s through Hermes). Whisper cannot be replaced by Windows speech-to-text: the bot, not the PC, receives Discord audio.
