@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""shadow-voice-latency --since "YYYY-MM-DD HH:MM:SS" [--until "..."] [--log-dir DIR]
+
+Prints a timeline of one voice turn from the Hermes logs (times are the log's own clock, UTC in WSL):
+audio received -> speech-to-text -> turn start -> model call(s) -> response ready -> TTS -> sent.
+Works for Telegram voice notes and Discord voice-channel turns. Read-only.
+"""
+import argparse
+import datetime
+import os
+import re
+
+EVENTS = [
+    ("audio in", re.compile(r"Cached user voice|voice.*(received|utterance)|VoiceReceiver.*utterance", re.I)),
+    ("stt done", re.compile(r"Transcribed .* via (local )?whisper|transcri\w+ (done|complete)", re.I)),
+    ("turn start", re.compile(r"conversation turn:")),
+    ("model call", re.compile(r"API call #\d+:")),
+    ("response ready", re.compile(r"response ready:")),
+    ("tts start", re.compile(r"Generating speech")),
+    ("tts done", re.compile(r"TTS audio saved")),
+    ("sent / played", re.compile(r"Sending response|Voice mixer|playback|Sending voice", re.I)),
+]
+TS = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d),(\d{3})")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--since", required=True)
+    ap.add_argument("--until")
+    ap.add_argument("--log-dir", default=os.path.expanduser("~/.hermes/profiles/shadow/logs"))
+    a = ap.parse_args()
+    since = a.since
+    until = a.until or "9999"
+    rows = []
+    for name in ("agent.log", "gateway.log"):
+        p = os.path.join(a.log_dir, name)
+        if not os.path.exists(p):
+            continue
+        for line in open(p, errors="ignore"):
+            m = TS.match(line)
+            if not m or not (since <= m.group(1) <= until):
+                continue
+            for label, rx in EVENTS:
+                if rx.search(line):
+                    t = datetime.datetime.strptime(m.group(1) + "." + m.group(2), "%Y-%m-%d %H:%M:%S.%f")
+                    extra = ""
+                    lat = re.search(r"latency=([\d.]+)s", line)
+                    if lat:
+                        extra = f" (model latency {lat.group(1)} s)"
+                    rows.append((t, label, extra))
+                    break
+    rows = sorted(set(rows))
+    if not rows:
+        print("no matching events in that window")
+        return 1
+    t0 = rows[0][0]
+    prev = t0
+    for t, label, extra in rows:
+        print(f"+{(t - t0).total_seconds():7.1f}s  (+{(t - prev).total_seconds():5.1f})  {label}{extra}")
+        prev = t
+    print(f"total: {(rows[-1][0] - t0).total_seconds():.1f} s from first to last event")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

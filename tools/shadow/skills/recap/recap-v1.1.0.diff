@@ -1,0 +1,22 @@
+--- recap/SKILL.md (installed v1)
++++ recap/SKILL.md (v1.1.0)
+@@ -1,7 +1,7 @@
+ ---
+ name: recap
+ description: "Rizwan says 'recap'. Produce the updated project context file: Part A instructions, Part B state, inferences labelled. Show a diff, save only after he says 'save', keep a dated backup."
+-version: 1.0.0
++version: 1.1.0
+ author: Rizwan (hand-written, read-only)
+ ---
+ 
+@@ -20,8 +20,8 @@
+ 1. Read `/home/rizwa/.hermes/profiles/shadow/knowledge/project_context.md` (current state) and `/home/rizwa/.hermes/profiles/shadow/knowledge/instructions.md` (Part A stays the standing instructions).
+ 2. Merge this session's developments into Part B (state): epochs, experiences, hypotheses, current position. Label every inference of yours as "agent's inference" — never present an inference as something Rizwan said or confirmed (Part 1 section 3).
+ 3. Do not merge people, incidents, timelines, or story material between epochs without his confirmation.
+-4. If `/home/rizwa/.hermes/profiles/shadow/knowledge/project_context.new.md` already exists (for example drafted by the deep review), it IS the candidate: do not regenerate or overwrite it. Show him a diff against the current file and apply only the edits he asks for. Otherwise write the candidate update to `/home/rizwa/.hermes/profiles/shadow/knowledge/project_context.new.md` and show him a diff against the current file.
+-5. Save NOTHING to `project_context.md` until he says "save". On "save": first copy the current file to `/home/rizwa/.hermes/profiles/shadow/knowledge/project_context.backup-YYYYMMDD-HHMM.md` (today's date and the current time, so two saves in one day never overwrite each other), then replace it with the new version, then delete the .new file. On any other reply, apply his edits and show the diff again.
++4. If `/home/rizwa/.hermes/profiles/shadow/knowledge/project_context.new.md` already exists and is not empty (for example drafted by the deep review), it IS the candidate: do not regenerate or overwrite it. Show him a diff against the current file and apply only the edits he asks for, with small patches. Otherwise write the candidate update to that file and show him a diff against the current file.
++5. Save NOTHING to `project_context.md` yourself, ever: you cannot copy files, and re-typing a large file silently loses text. When he says "save": write `/home/rizwa/.hermes/profiles/shadow/knowledge/.save_recap_requested` with one line `requested_at: <today's date>`, reply exactly: Save queued. It is applied within about five minutes, with an exact backup of the old file. Then stop. A separate scheduled script makes the backup and promotes the candidate. On any other reply, apply his edits to the candidate with small patches and show the diff again.
+ 
+ ## Output format
+ 

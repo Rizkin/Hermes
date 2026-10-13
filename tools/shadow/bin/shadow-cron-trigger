@@ -1,0 +1,30 @@
+#!/bin/bash
+# shadow-cron-trigger JOB_ID: start a cron job NOW, detached, and report success only if it can really run.
+#
+# Why this wrapper exists:
+#  * `hermes cron run` exits 0 even when the job is paused ("Job is paused/disabled; resume it before running."),
+#    so the exit code alone must never be trusted.
+#  * `hermes cron run` is synchronous; a deep review runs for minutes but cron scripts (the gate) time out
+#    after seconds. So we verify the job is enabled, then launch the run in the background.
+# Output of the run goes to ~/.hermes/profiles/shadow/logs/cron_trigger_<job>.log
+JOB="$1"
+P=/home/rizwa/.hermes/profiles/shadow
+[ -n "$JOB" ] || { echo "usage: shadow-cron-trigger JOB_ID"; exit 2; }
+state=$(python3 - "$JOB" <<'EOF'
+import json, sys
+d = json.load(open("/home/rizwa/.hermes/profiles/shadow/cron/jobs.json"))
+for j in (d["jobs"] if isinstance(d, dict) else d):
+    if j["id"] == sys.argv[1]:
+        print("enabled" if j.get("enabled") else "disabled"); break
+else:
+    print("missing")
+EOF
+)
+if [ "$state" != "enabled" ]; then
+  echo "refusing: job $JOB is $state (resume it first)"; exit 3
+fi
+LOG="$P/logs/cron_trigger_${JOB}.log"
+echo "=== $(date -u +%FT%TZ) triggering $JOB" >> "$LOG"
+setsid nohup /home/rizwa/.local/bin/shadow cron run "$JOB" >> "$LOG" 2>&1 < /dev/null &
+echo "triggered $JOB in background (log: $LOG)"
+exit 0

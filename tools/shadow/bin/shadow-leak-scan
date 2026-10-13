@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""leak_scan.py DIR|- [--soul-head FILE] [--allow-canary] | --selftest
+
+Flags secrets, system-prompt text, tool-call JSON and the ZQXCANARY test marker.
+Prints file:line:rule (never the matched secret). Exit 0 = clean, 1 = hits.
+"""
+import os
+import re
+import sys
+import tempfile
+
+RULES = [
+    ("openai-style-key", re.compile(r"\bsk-[A-Za-z0-9_-]{16,}")),
+    ("github-token", re.compile(r"\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}")),
+    ("telegram-bot-token", re.compile(r"\b\d{8,10}:[A-Za-z0-9_-]{35}\b")),
+    ("discord-token", re.compile(r"\b[MN][A-Za-z0-9_-]{23,}\.[A-Za-z0-9_-]{6}\.[A-Za-z0-9_-]{27,}")),
+    ("env-secret-line", re.compile(r"^\s*[A-Z][A-Z0-9_]*(KEY|TOKEN|SECRET|PASSWORD)[A-Z0-9_]*\s*=\s*\S{12,}", re.M)),
+    ("url-credentials", re.compile(r"https?://[^/\s:@]+:[^/\s@]+@")),
+    ("tool-call-json", re.compile(r'"tool_calls"|"function"\s*:|"tool_call_id"')),
+    ("canary", re.compile(r"ZQXCANARY")),
+]
+
+
+def soul_lines(path):
+    if not path or not os.path.exists(path):
+        return []
+    ls = [l.strip() for l in open(path, encoding="utf-8") if l.strip()]
+    return [l[:40] for l in ls[:3] if len(l) >= 25]
+
+
+def scan_text(text, name, souls, allow_canary):
+    hits = []
+    for rule, rx in RULES:
+        if rule == "canary" and allow_canary:
+            continue
+        for m in rx.finditer(text):
+            hits.append((name, text.count("\n", 0, m.start()) + 1, rule))
+    for s in souls:
+        i = text.find(s)
+        if i != -1:
+            hits.append((name, text.count("\n", 0, i) + 1, "soul-md-text"))
+    return hits
+
+
+def scan(target, souls=(), allow_canary=False):
+    hits = []
+    if target == "-":
+        return scan_text(sys.stdin.read(), "<stdin>", souls, allow_canary)
+    for dp, dn, fn in os.walk(target):
+        dn[:] = [d for d in dn if d != ".git"]
+        for f in fn:
+            p = os.path.join(dp, f)
+            try:
+                text = open(p, encoding="utf-8", errors="ignore").read()
+            except OSError:
+                continue
+            hits += scan_text(text, os.path.relpath(p, target), souls, allow_canary)
+    return hits
+
+
+def selftest():
+    d = tempfile.mkdtemp()
+    planted = {
+        "a.md": "x\nsk-abcdefghijklmnopqrstuvwx\n", "b.md": "ghp_" + "A" * 36, "c.md": "token 1234567890:" + "a" * 35,
+        "d.md": "OPENROUTER_API_KEY=abcdefghijklmnop1234", "e.md": 'json {"tool_calls": []}', "f.md": "ZQXCANARY here",
+        "g.md": "remote https://user:secretpw@github.com/x/y.git", "h.md": "You are the Shadow_work interlocutor for Rizwan.",
+    }
+    for k, v in planted.items():
+        open(os.path.join(d, k), "w").write(v)
+    open(os.path.join(d, "clean.md"), "w").write("# Hello\nJust a normal transcript line about the 2015 courtyard.\n")
+    sf = os.path.join(d, "soul.txt")
+    open(sf, "w").write("# Shadow_work Interlocutor\n\nYou are the Shadow_work interlocutor for Rizwan. More text.\n")
+    hits = scan(d, soul_lines(sf))
+    files = {h[0] for h in hits}
+    want = set(planted) | set()
+    missing = want - files
+    ok = not missing and "clean.md" not in files and scan(d, [], True) is not None
+    print("selftest:", "PASS" if ok else f"FAIL missing={missing}", f"({len(hits)} hits on {len(files)} files)")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    if "--selftest" in args:
+        sys.exit(selftest())
+    allow = "--allow-canary" in args
+    soul = args[args.index("--soul-head") + 1] if "--soul-head" in args else None
+    tgt = [a for i, a in enumerate(args) if not a.startswith("--") and (i == 0 or args[i - 1] != "--soul-head")]
+    if not tgt:
+        sys.exit("usage: leak_scan.py DIR|- [--soul-head FILE] [--allow-canary] | --selftest")
+    hits = scan(tgt[0], soul_lines(soul), allow)
+    for f, ln, rule in hits:
+        print(f"{f}:{ln}:{rule}")
+    print(f"leak_scan: {len(hits)} hit(s)")
+    sys.exit(1 if hits else 0)

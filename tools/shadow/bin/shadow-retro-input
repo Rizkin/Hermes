@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""shadow-retro-input: prepare the transcript files for the deep-review job and print a manifest.
+
+Read-only on state.db. Writes <knowledge>/review_input*.md (transcripts) and creates <knowledge>/reviews/.
+stdout becomes the head of the Opus job's prompt (cron --script mode), so it stays short.
+"""
+import argparse
+import datetime
+import glob
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib", "shadow_export"))
+sys.path.insert(0, os.path.expanduser("~/.local/lib/shadow_export"))
+import retro_lib as L  # noqa: E402
+import render as R  # noqa: E402
+
+PART_CHARS = 900_000
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--db", required=True)
+    ap.add_argument("--state", required=True)
+    ap.add_argument("--knowledge", required=True)
+    ap.add_argument("--now")
+    a = ap.parse_args()
+    now = L.parse_iso(a.now) if a.now else datetime.datetime.now(datetime.timezone.utc)
+    try:
+        st = json.load(open(a.state))
+    except FileNotFoundError:
+        st = {}
+    frm = L.parse_iso(st.get("review_window_from") or st.get("last_review_at") or "1970-01-01T00:00:00+00:00")
+    trig = st.get("last_trigger") or {}
+    db = L.open_ro(a.db)
+    blocks, turns, chars, last_ts = [], 0, 0, frm.timestamp()
+    sess_n = 0
+    for s in L.list_sessions(db):
+        if L.is_cron(s):
+            continue
+        msgs = [m for m in L.session_messages(db, s["id"]) if m["ts"] and m["ts"] > frm.timestamp()]
+        if not msgs:
+            continue
+        sess_n += 1
+        head = f"## Session {s['id']} · {R.platform_of(s)} · \"{(s.get('title') or 'Untitled').strip()}\" · started {R.ist(s['started_at']):%Y-%m-%d %H:%M} IST"
+        lines = [head, ""]
+        for m in msgs:
+            t = R.ist(m["ts"])
+            text = m["content"].strip()
+            who, voice = ("Rizwan", "")
+            if m["role"] == "user":
+                if R._is_voice(text):
+                    text, voice = text[1:-1], " (voice)"
+                turns += 1
+            else:
+                who = "Shadow"
+            lines += [f"**{who}** · {t:%Y-%m-%d %H:%M}{voice}", "", text, ""]
+            chars += len(text)
+            last_ts = max(last_ts, m["ts"])
+        blocks.append("\n".join(lines))
+    db.close()
+    for old in glob.glob(os.path.join(a.knowledge, "review_input*.md")):
+        os.remove(old)
+    cand = os.path.join(a.knowledge, "project_context.new.md")
+    if turns == 0:
+        print("NOTHING TO REVIEW: no new conversation since the last window. Reply with exactly: [SILENT]")
+        return 0
+    os.makedirs(os.path.join(a.knowledge, "reviews"), exist_ok=True)
+    parts, cur, size = [], [], 0
+    for b in blocks:
+        if size + len(b) > PART_CHARS and cur:
+            parts.append("\n\n".join(cur))
+            cur, size = [], 0
+        cur.append(b)
+        size += len(b)
+    if cur:
+        parts.append("\n\n".join(cur))
+    names = []
+    for i, body in enumerate(parts, 1):
+        name = "review_input.md" if len(parts) == 1 else f"review_input.part{i}.md"
+        with open(os.path.join(a.knowledge, name), "w", encoding="utf-8", newline="\n") as f:
+            f.write(f"# Review input (part {i} of {len(parts)}): conversation since {R.ist(frm.timestamp()):%Y-%m-%d %H:%M} IST\n\n{body}\n")
+        names.append(os.path.join(a.knowledge, name))
+    out = os.path.join(a.knowledge, "reviews", f"{R.ist(now.timestamp()):%Y%m%d-%H%M}-review.md")
+    print("DEEP REVIEW INPUT READY")
+    print(f"trigger: {trig.get('reason', 'manual')}" + (f" | Rizwan's request: {trig['flag']}" if trig.get("flag") else ""))
+    print(f"covers_from: {frm.astimezone(L.IST).isoformat()}")
+    print(f"covers_to: {datetime.datetime.fromtimestamp(last_ts, L.IST).isoformat()}")
+    print(f"sessions: {sess_n} | rizwan_turns: {turns} | est_tokens: {int(chars / L.CHARS_PER_TOKEN)}")
+    print("transcript_files (read ALL, in full, oldest first):")
+    for n in names:
+        print(f"  - {n}")
+    print(f"existing_unsaved_candidate: {'YES, build on it, lose nothing' if os.path.exists(cand) and os.path.getsize(cand) > 0 else 'no'}")
+    print(f"candidate_path: {cand}")
+    print(f"review_output_path: {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

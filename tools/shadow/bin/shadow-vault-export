@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""shadow-vault-export: one-way export of Hermes (shadow profile) -> Obsidian notes. No LLM, read-only on Hermes data.
+
+Writes ONLY under --out (the Shadow_work folder). --out is required: there is no default, so nothing can land in a
+vault by accident. Deletes notes under Sessions/ and Days/ whose session no longer exists (or is now excluded).
+"""
+import argparse
+import datetime
+import glob
+import hashlib
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib", "shadow_export"))
+sys.path.insert(0, os.path.expanduser("~/.local/lib/shadow_export"))
+import render as R  # noqa: E402
+import retro_lib as L  # noqa: E402
+import writer as W  # noqa: E402
+
+ACTIVE_MIN = 20
+
+
+def build(db_path, knowledge, exclude, now, min_turns):
+    db = L.open_ro(db_path)
+    files, keep, items = {}, [], []
+    try:
+        for s in L.list_sessions(db):
+            if L.is_cron(s) or s["id"] in exclude or s["hidden"]:
+                continue
+            last = s["last_activity_at"] or s["started_at"]
+            msgs = L.session_messages(db, s["id"])
+            turns = sum(1 for m in msgs if m["role"] == "user")
+            if turns < min_turns:
+                continue
+            if now.timestamp() - last < ACTIVE_MIN * 60:
+                keep.append(R.session_relpath(s))  # protect an existing note, don't re-render while active
+                continue
+            rel, text = R.render_session(s, msgs)
+            files[rel] = text
+            items.append({"relpath": rel, "title": (s.get("title") or "Untitled session").strip(), "platform": R.platform_of(s),
+                          "user_turns": turns, "start_ts": s["started_at"], "date": f"{R.ist(s['started_at']):%Y-%m-%d}"})
+    finally:
+        db.close()
+    by_day = {}
+    for i in items:
+        by_day.setdefault(i["date"], []).append(i)
+    for d, its in by_day.items():
+        rel, text = R.render_day(d, its)
+        files[rel] = text
+    ctx = {"sessions": items, "status_exists": False, "history": [], "reviews": []}
+    pc = os.path.join(knowledge, "project_context.md")
+    if os.path.exists(pc):
+        rel, text = R.render_status(open(pc, encoding="utf-8").read())
+        files[rel] = text
+        ctx["status_exists"] = True
+    for p in sorted(glob.glob(os.path.join(knowledge, "project_context.backup-*.md"))):
+        out = R.render_status_history(os.path.basename(p), open(p, encoding="utf-8").read())
+        if out:
+            files[out[0]] = out[1]
+            ctx["history"].append({"relpath": out[0], "title": os.path.basename(out[0])[:-3]})
+    for p in sorted(glob.glob(os.path.join(knowledge, "reviews", "*.md"))):
+        rel, text, title = R.render_review(os.path.basename(p), open(p, encoding="utf-8").read())
+        files[rel] = text
+        ctx["reviews"].append({"relpath": rel, "title": title})
+    rel, text = R.render_index(ctx)
+    files[rel] = text
+    return files, keep, len(items)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--db", required=True)
+    ap.add_argument("--knowledge", required=True)
+    ap.add_argument("--out", required=True, help="the Shadow_work folder to write into (required)")
+    ap.add_argument("--exclude-file", help="file with session ids to skip, one per line")
+    ap.add_argument("--now")
+    ap.add_argument("--min-user-turns", type=int, default=1)
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--quiet", action="store_true", help="print nothing (cron no-agent jobs deliver stdout)")
+    ap.add_argument("--log", help="append a counts-only line here")
+    a = ap.parse_args()
+    if os.path.basename(os.path.abspath(a.out)) != "Shadow_work":
+        ap.error("--out must be a folder named Shadow_work")
+    now = L.parse_iso(a.now) if a.now else datetime.datetime.now(datetime.timezone.utc)
+    exclude = set()
+    if a.exclude_file and os.path.exists(a.exclude_file):
+        exclude = {l.strip() for l in open(a.exclude_file) if l.strip() and not l.startswith("#")}
+    files, keep, n_sessions = build(a.db, a.knowledge, exclude, now, a.min_user_turns)
+    scope = ["Sessions", "Days"]
+    if n_sessions == 0 and os.path.isdir(os.path.join(a.out, "Sessions")):
+        scope = []  # safety: an empty/failed read must never wipe existing notes
+    stats = W.sync(files, a.out, delete_scope=scope, dry_run=a.dry_run, keep=keep)
+    stats.update(sessions=n_sessions, dry_run=a.dry_run)
+    line = json.dumps(stats)
+    if a.log:
+        with open(a.log, "a") as f:
+            f.write(f"{now.isoformat()} {line}\n")
+    if not a.quiet:
+        print(line)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

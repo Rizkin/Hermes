@@ -261,3 +261,63 @@ Git-exempt by design: `.env`, `Project Files/`, `voice_samples/`. Local-only rep
 **Cost:** before ≈ $1.00 per 30-min walk (Sonnet) → after ≈ $0.04–0.12. Projected ≈ $1–3/month at a walk a day vs ~$30. Spend at changeover: $5.71 of $12.
 
 **M1 deviation notes:** bake-off ran without explicit host pinning (OpenRouter default sort is price — cheapest host wins by default; avoided config churn). Post-R1 log baseline was too sparse to re-measure (R5 sessions deleted for hygiene); the handover's pre-R1 table stands as the comparison. T16 drift test compressed to ~14 turns (incl. padding) instead of 30.
+
+---
+
+## Deep retrospective, save flow and Obsidian export (2026-10-13)
+
+Built by Claude (Sonnet 5.5) while Z.ai was paused, following `shadow_parallel_tasks.md`. Sources are in `tools/shadow/` (the installed copies live in WSL under `~/.local/bin`, `~/.local/lib/shadow_export` and `~/.hermes/profiles/shadow/scripts`). Work area and test evidence: `~/shadow-work/` in WSL.
+
+### What now exists
+
+| Component | Where | What it does |
+|---|---|---|
+| `shadow-retro-gate` | `~/.local/bin` | No-LLM check: triggers a deep review at >=150 Rizwan turns OR >=300K est. tokens since the last review, or when the flag file exists. Guards: <=4 runs/month (IST), >=24 h between runs, flagged review needs >=10 turns, skip while the last user message is <30 min old. State: `$P/state/retro_state.json`. |
+| `shadow-cron-trigger` | `~/.local/bin` | Starts a cron job detached; refuses disabled or missing jobs. |
+| `shadow-retro-input` | `~/.local/bin` | Writes the transcripts since the review window to `knowledge/review_input.md` and prints the manifest that heads the Opus prompt. |
+| Job `shadow-deep-review` (`f1ca67c8305c`) | cron | Pinned `anthropic/claude-opus-5.5`, reasoning low, delivery `telegram:2046451722`, per-job toolsets `file, session_search, skills`. Enabled but scheduled a year out: it only runs when the gate or a manual `cron run` starts it. The only Claude use in the project. |
+| Job `shadow-retro-gate` (`20cd2346dcf4`) | cron | No-agent, every 3 h, delivery local. |
+| `shadow-recap-promote` + job (`a9d76307a7bc`) | cron | No-agent, every 5 min, silent unless a save is queued; delivers one plain line to Telegram when it acts. Byte-exact backup then promote. |
+| Skill `deep-review` v1.0.1 | `$P/skills` | "deep review" queues the flag file and replies "Deep review queued." Never calls a model or cron. |
+| Skill `recap` v1.1.0 | `$P/skills` | "save" now only queues `.save_recap_requested`; the script does the file work. |
+| `shadow-vault-export` + job (`760b32ec2655`) | cron | One-way Hermes -> `Shadow_work/` notes. **Job still paused** (vault remote contains a token, see open items). |
+| `shadow-leak-scan` | `~/.local/bin` | Secret / system-prompt / tool-JSON / test-marker scanner. |
+
+Decisions (Rizwan): fewer, bigger reviews (>=150 turns / 300K tokens, max 4 a month); Opus low reasoning; backfill real sessions; delete a note when its session is deleted; no Reference folder, no .base view; minimal stops.
+
+### Tests (all passed unless noted)
+
+- Gate: 13 scenarios on synthetic databases (149/150 turns, token-only volume, flag with 9/12 turns, monthly cap, month rollover, spacing, cron-only volume, active user, failing trigger command leaves state and flag unchanged, dry-run).
+- Export: 20 checks on a synthetic database (idempotent second run = 0 writes, one continued session rewrites only its note + day + index, deletion follows the session, active/cron/excluded sessions skipped, valid frontmatter, Windows-safe names, LF/UTF-8/no BOM, all wiki links resolve, empty source never wipes notes, `--out` must be named `Shadow_work`, nothing written outside `--out`). Real-data export to a temp folder: 4 notes, leak scan 0 hits.
+- Recap promote: 14 checks (exact backup, exact promote, mode and symlink preserved, same-minute backups never overwrite, refuses empty / truncated / headless candidates, dry-run).
+- Live: gate -> trigger wrapper -> real cron job chain (L6); Telegram delivery of a harmless cron line (delivered to `telegram:2046451722`); `deep-review` flag on the main model (L1); Opus review run by hand twice (L3, L4: Opus 5.5 only, tools read_file/patch/write_file/skill_view only, review note with both sides of every contradiction, 798-char plain-text Telegram message ending "Say save recap to accept, or correct me.", an unsaved candidate was built on without losing a planted marker line, protected files unchanged, no memory written); save flow (L5c).
+- Cleanup (L7): live `project_context.md` restored from the saved original (md5 `03606dca…`), 12 test sessions deleted (10 CLI + 2 cron-run), cron outputs deleted, review state reset, no test marker left in any message row.
+
+### Findings and deviations (read these)
+
+1. **`hermes cron run` on a paused job prints "Job is paused/disabled; resume it before running." and exits 0.** The gate would have counted that as success. A paused job also cannot be run, so the Opus job cannot stay paused as the task board assumed; it is enabled with a schedule a year out. `shadow-cron-trigger` checks `enabled` in `jobs.json` first.
+2. `hermes cron run` is synchronous and cron scripts time out in seconds, so the trigger launches the run detached (log: `$P/logs/cron_trigger_<job>.log`).
+3. No CLI flag sets per-job toolsets; `enabled_toolsets` was set by editing `cron/jobs.json` under its lock (backup `~/shadow-work/baseline/jobs.json.before-toolsets`). Without it a cron job falls back to the platform default.
+4. Cron scripts must live in `$P/scripts/`; no-agent scripts print nothing unless they act (stdout is delivered verbatim).
+5. **The model-driven recap save was lossy.** With no terminal tool the agent re-typed the files: the "backup" was 33,768 bytes against the original 34,128 and the md5 differed; the candidate was emptied instead of deleted. Replaced by the flag + script design above (live test: backup md5 equals the original, live equals the candidate exactly).
+6. A stale `project_context.new.md` from some earlier test existed (not in the 02:51 backup). Opus correctly built on it, which shows the hazard: leftover candidates get built upon. It was deleted. An empty candidate is now treated as absent.
+7. CLI one-shot sessions are tagged `source = oneshot` (exported as `cli`). Voice notes are stored as quoted text; the exporter marks those turns `(voice)`.
+8. Cheapest-host latency is erratic: `deepseek-v4.1-flash` median 2.6 s in the bake-off hour but 13-32 s afterwards, with single calls up to 127 s, one call silent for 15 minutes, and a cache-hit rate of 78% (Claude 96%, DeepSeek Pro 95%). Not changed (Rizwan chose cheapest host); see open items.
+9. `shadow sessions optimize` refuses to run while the gateway is a live writer, so deleted test rows may remain as inert bytes in free pages of `state.db`. Run it with the gateway stopped when convenient.
+10. `skills/autonomous-ai-agents/` reappeared (writable, dated 03:17); not touched here.
+
+### Open items
+
+- **Vault write blocked:** the vault's git remote URL contains a plaintext GitHub token (Rizwan to revoke it and reset the remote). Then resume job `760b32ec2655` after the first export (`~/shadow-work/V1/vw.sh` stages and scans it).
+- Discord D3-D6 (needs Rizwan live), the R4 exposure decisions, vision toolset, lowering the OpenRouter cap.
+- Spend: $7.07 of $12 at the end of this session (the build and tests used most of the month). Opus reviews measure about $0.4 each on tiny input; a real 150-turn review will cost more (estimate $1-1.5).
+
+### Verification commands (WSL)
+
+```bash
+shadow cron list                         # 4 jobs; export paused, others active
+cat ~/.hermes/profiles/shadow/state/retro_state.json
+python3 ~/.local/bin/shadow-retro-gate --db ~/.hermes/profiles/shadow/state.db --state ~/.hermes/profiles/shadow/state/retro_state.json --flag ~/.hermes/profiles/shadow/knowledge/.deep_review_requested --dry-run
+python3 /mnt/d/Hermes/tools/shadow/tests/test_promote.py   # 14 checks (needs ~/shadow-work/baseline/project_context.md.orig)
+shadow-cost
+```

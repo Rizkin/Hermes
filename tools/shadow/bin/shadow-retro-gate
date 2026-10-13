@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""shadow-retro-gate: decide (without any LLM) whether a deep Opus retrospective is due.
+
+Decision rules (Rizwan, 13 Oct 2026):
+  trigger  = >=150 user turns OR >=300K est. tokens since last_review_at, OR the flag file exists
+  guards   = <=4 runs per calendar month (IST) | >=24 h since last run | a flagged review needs >=10 turns
+             | last user message >=30 min ago (otherwise retry next tick)
+State and flag are only touched when --trigger-cmd exits 0.
+"""
+import argparse
+import datetime
+import json
+import os
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib", "shadow_export"))
+sys.path.insert(0, os.path.expanduser("~/.local/lib/shadow_export"))
+import retro_lib as L  # noqa: E402
+
+TURNS, TOKENS, MIN_FLAG_TURNS = 150, 300_000, 10
+MAX_PER_MONTH, SPACING_H, ACTIVE_MIN = 4, 24, 30
+
+
+def load_state(path):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {}
+
+
+def save_state(path, st):
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(st, f, indent=2, sort_keys=True)
+        f.write("\n")
+    os.replace(tmp, path)
+
+
+def decide(db_path, st, flag_exists, now):
+    mk = L.month_key(now)
+    runs = st.get("runs_this_month", 0) if st.get("month") == mk else 0
+    last_review = L.parse_iso(st["last_review_at"]) if st.get("last_review_at") else datetime.datetime.fromtimestamp(0, datetime.timezone.utc)
+    last_run = L.parse_iso(st["last_run_at"]) if st.get("last_run_at") else None
+    db = L.open_ro(db_path)
+    try:
+        turns, tokens, last_user = L.volume_since(db, last_review.timestamp())
+    finally:
+        db.close()
+    out = {"turns": turns, "tokens": tokens}
+    volume = turns >= TURNS or tokens >= TOKENS
+    if not (volume or flag_exists):
+        return dict(out, decision="skip", reason="below threshold"), runs, mk
+    why = "volume" if volume else "request"
+    if runs >= MAX_PER_MONTH:
+        return dict(out, decision="skip", reason=f"monthly cap reached ({runs}/{MAX_PER_MONTH})", wanted=why), runs, mk
+    if last_run and (now - last_run) < datetime.timedelta(hours=SPACING_H):
+        return dict(out, decision="skip", reason=f"under {SPACING_H}h since last run", wanted=why), runs, mk
+    if not volume and turns < MIN_FLAG_TURNS:
+        return dict(out, decision="skip", reason=f"flagged but only {turns} turns (<{MIN_FLAG_TURNS})", wanted=why), runs, mk
+    if last_user is not None and (now.timestamp() - last_user) < ACTIVE_MIN * 60:
+        return dict(out, decision="skip", reason="conversation active (<30 min), retry next tick", wanted=why), runs, mk
+    return dict(out, decision="trigger", reason=why), runs, mk
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--db", required=True)
+    ap.add_argument("--state", required=True)
+    ap.add_argument("--flag", required=True)
+    ap.add_argument("--now")
+    ap.add_argument("--trigger-cmd")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--quiet-skip", action="store_true", help="print nothing when the decision is skip (cron-friendly)")
+    a = ap.parse_args()
+    now = L.parse_iso(a.now) if a.now else datetime.datetime.now(datetime.timezone.utc)
+    st = load_state(a.state)
+    res, runs, mk = decide(a.db, st, os.path.exists(a.flag), now)
+    if res["decision"] == "trigger" and a.trigger_cmd and not a.dry_run:
+        p = subprocess.run(a.trigger_cmd, shell=True, capture_output=True, text=True)
+        if p.returncode == 0:
+            flag_text = ""
+            if os.path.exists(a.flag):
+                flag_text = open(a.flag, errors="ignore").read()[:300].strip()
+            # review_window_from keeps the PREVIOUS last_review_at so the (later) review job still sees its window
+            st.update({"review_window_from": st.get("last_review_at") or datetime.datetime.fromtimestamp(0, datetime.timezone.utc).isoformat(),
+                       "last_trigger": {"at": now.isoformat(), "reason": res["reason"], "flag": flag_text},
+                       "last_review_at": now.isoformat(), "last_run_at": now.isoformat(),
+                       "runs_this_month": runs + 1, "month": mk})
+            save_state(a.state, st)
+            if os.path.exists(a.flag):
+                os.remove(a.flag)
+            res["triggered"] = True
+        else:
+            res.update(triggered=False, error=f"trigger-cmd exit {p.returncode}: {(p.stderr or p.stdout)[-200:]}")
+            print(json.dumps(res))
+            return 2
+    if res["decision"] == "skip" and a.quiet_skip:
+        return 0
+    print(json.dumps(res))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

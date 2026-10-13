@@ -1,0 +1,2 @@
+# keep scripts LF so they run in WSL after a checkout
+tools/** text eol=lf

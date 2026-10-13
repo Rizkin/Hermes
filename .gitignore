@@ -22,3 +22,6 @@ coverage/
 
 # ZCode workspace data
 .zcode/
+
+# ZCode scratch helpers
+.zcode-*.py
