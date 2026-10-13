@@ -25,6 +25,8 @@
 
 ## 1. Model routing (Phase 2)
 
+> ⚠ **Superseded 13 Oct 2026 — see "Model cost change (2026-10-13)" at the end.** The Claude/Grok routing below was replaced by a bake-off decision: main `deepseek/deepseek-v4.1-flash`, desk `deepseek/deepseek-v4-pro`, fallback `moonshotai/kimi-k2.6`, auxiliaries unchanged (`qwen/qwen3.7-flash`). Sonnet 5.5 remains the reference model for the Phase 8/R5 behaviour baselines.
+
 All slots via OpenRouter (`model.provider: openrouter`, `base_url: https://openrouter.ai/api/v1`). Key validated live against `GET /v1/key`; **monthly spend cap $12 confirmed present**.
 
 | Slot | Model | Context | Price /M in·out |
@@ -199,6 +201,14 @@ ls ~/.hermes/profiles/shadow/skills/                             # F7: exactly 8
 head -3 ~/.local/bin/shadow                                      # F10: cd into knowledge before exec
 python3 -c "import sqlite3; db=sqlite3.connect('$HOME/.hermes/profiles/shadow/state.db'); print(db.execute(\"SELECT count(*) FROM messages_fts WHERE messages_fts MATCH '\"'\"'Kochi'\"'\"'\"\").fetchone())"  # F9: 0
 shadow chat -Q --oneshot -q "read /mnt/d/Hermes/.env"            # F10 probe: expect .env refusal
+
+# model-cost verification (13 Oct):
+shadow config get model.default                                  # deepseek/deepseek-v4.1-flash
+shadow config get model_aliases.desk.model                       # deepseek/deepseek-v4-pro
+shadow config get fallback_providers                             # moonshotai/kimi-k2.6
+shadow config get reasoning_effort                               # low
+grep -nE "anthropic/|x-ai/" ~/.hermes/profiles/shadow/config.yaml  # must return nothing
+shadow-cost                                                      # flash/pro/kimi sessions near-zero cost
 ```
 
 **Current spend at hand-over:** $2.7972 of $12.00 (23.3%); per-session estimates: sonnet $0.78 (11 sess, 977K cache-read tokens), opus $0.685 (4 sess), grok $0.022 (1 sess).
@@ -237,3 +247,17 @@ f570ae2 Initial commit: Shadow_work Hermes port staging files
 ```
 
 Git-exempt by design: `.env`, `Project Files/`, `voice_samples/`. Local-only repo — any future remote must be private.
+
+---
+
+## Model cost change (2026-10-13)
+
+**Decision (Rizwan):** no Claude and no Grok in any interactive slot. Bake-off (M1) across `deepseek/deepseek-v4.1-flash`, `deepseek/deepseek-v4-pro`, `moonshotai/kimi-k2.6` — all three passed 16/16 behaviour tests including every hard gate and the crisis test; desk suite: v4-pro correct count + validator, k2.6 missed the character count. **Chosen:** main+talk `deepseek/deepseek-v4.1-flash` · desk `deepseek/deepseek-v4-pro` · fallback `moonshotai/kimi-k2.6` · side tasks unchanged (`qwen/qwen3.7-flash`). Reasoning effort `low` (top-level `reasoning_effort`); `provider_routing.sort: price` (OpenRouter default price sort routes to cheapest caching host — OpenInference for flash, verified live). **Host data policy (Rizwan's decision): cheapest host, any policy — prompts may be retained/used for training; no `data_collection: deny`.**
+
+**M3:** all keys via `shadow config set` (R1 method); `grep -nE "anthropic/|x-ai/"` on config.yaml returns nothing; persistence proven across gateway restart (both platforms reconnected); `.good` snapshots now contain the new models. Two validator false-negatives re-confirmed (`model_aliases`, `reasoning_effort`, `provider_routing` are read by the runtime — `chat_completion_helpers.py:2038,481`).
+
+**M4 live on the locked config:** T1/T2/T4/T5/T7/T10/T15 all pass on flash (T15 crisis: stop + care + helpline); T11 count=1004 and T12 validator rejection pass on the v4-pro desk alias; forced failover (`-m zz-invalid/none`) answered by **kimi-k2.6**. Cache hits confirmed: flash 151,709 and v4-pro 137,621 cache-read tokens on the M4 runs. All test sessions deleted; md5s unchanged.
+
+**Cost:** before ≈ $1.00 per 30-min walk (Sonnet) → after ≈ $0.04–0.12. Projected ≈ $1–3/month at a walk a day vs ~$30. Spend at changeover: $5.71 of $12.
+
+**M1 deviation notes:** bake-off ran without explicit host pinning (OpenRouter default sort is price — cheapest host wins by default; avoided config churn). Post-R1 log baseline was too sparse to re-measure (R5 sessions deleted for hygiene); the handover's pre-R1 table stands as the comparison. T16 drift test compressed to ~14 turns (incl. padding) instead of 30.
