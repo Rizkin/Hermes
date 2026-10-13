@@ -212,6 +212,13 @@ shadow config get fallback_providers                             # moonshotai/ki
 shadow config get reasoning_effort                               # low
 grep -nE "anthropic/|x-ai/" ~/.hermes/profiles/shadow/config.yaml  # must return nothing
 shadow-cost                                                      # flash/pro/kimi sessions near-zero cost
+
+# Discord voice verification (13-14 Oct):
+shadow config get platforms.discord.enabled                       # true
+shadow config get tts.edge.voice                                  # en-GB-SoniaNeural
+shadow config get stt.local.model                                 # large-v3-turbo
+shadow config get stt.local.initial_prompt                        # stop-word vocabulary bias
+journalctl --user -u hermes-gateway-shadow --no-pager | grep "Connected as"   # Shadow#1690
 ```
 
 **Current spend at hand-over:** $2.7972 of $12.00 (23.3%); per-session estimates: sonnet $0.78 (11 sess, 977K cache-read tokens), opus $0.685 (4 sess), grok $0.022 (1 sess).
@@ -426,3 +433,17 @@ Rizwan confirmed he rewrote SOUL.md by hand. `knowledge/instructions.md` was als
 
 #### Two small SOUL.md edits at Rizwan's request
 Two small edits applied to Rizwan's SOUL.md at his request (13 Oct 2026): (1) the baseline ask is now light and never a refusal ("Ask it lightly, in one sentence ... never refuse to begin or explain requirements, and if he skips it, carry on without guessing his state"); (2) talk mode never uses numbered or bulleted lists, bold or markdown, and states choices in one flowing sentence. The first wording of (2), inside the existing paragraph, did **not** stop Qwen from producing a numbered bold list; adding a short standalone "Talk-mode output" line at the very end of the file did (3 of 3 re-checks plain). SOUL.md md5 is now `2a1839ce7f3b9f5d489568e236fc2771` (about 5,800 tokens; his version before my edits, md5 `f27b05e407c2e0307e3346228b622158`, is saved as `~/shadow-work/tier/backup/SOUL.md.user-rewrite-f27b05e4`). Verified after a gateway restart: "start" no longer refuses and carries on when he skips the baseline; test sessions deleted; `instructions.md`, `project_context.md` and `USER.md` unchanged.
+
+---
+
+## Discord voice mode (13–14 Oct 2026)
+
+**D0–D2:** bot "Shadow#1690" on server "Herme's playground"; text channel `general` (1559408732411269192), voice channel `General`; Rizwan's ID (909495794481119303) captured from the fail-closed denial log and allowlisted via `DISCORD_ALLOWED_USERS`; platform enabled via `platforms.discord.enabled: true` (token alone was not enough); toolsets locked to the same 5 before first start; `discord.free_response_channels` = the text channel (mention-free); PyNaCl resolved at 1.6.2 (Hermes's own override — the pyproject advisory concern is pre-mitigated); voice doctor all-green.
+
+**D3–D4 (live, on Sonia UK):** text smoke passed ("start" opening, "red" dropped). Voice: bot joins `General` via `/voice join`; V1–V8 executed. First pass on whisper `small` exposed a real bug — stop words misrecognized ("red"→"bread", "pause"→"Posh"). Two fixes applied: (1) `stt.local.model: large-v3-turbo` (accuracy step up for Indian English; float16 fits the 4 GB 3050), (2) `stt.local.initial_prompt` vocabulary biasing (red/yellow/pause/hold on/Zaeem/EU4/bluntness/Socratic/recap). Retest: **all stop words transcribed cleanly**, including the full vocabulary in one breath; transcription latency 0.5–0.9 s per utterance on GPU.
+
+**Infrastructure notes:** Discord voice STT runs local faster-whisper on the 3050 via the systemd `LD_LIBRARY_PATH` drop-in (`~/.cuda-libs`) — if that drop-in is lost, whisper falls back to CPU (works, slower). `shadow-voice-latency` needs the right `--since` format; raw timing is in `agent.log` (`Transcribed … via local whisper` lines). Channel names in older docs (`shadow-text`/`walk`) were superseded by the real ones (`general`/`General`).
+
+**D6:** Discord test session deleted; FTS zero-hits for all test terms; all 8 cron jobs active; md5s unchanged; fresh `shadow-backup` (925 KB, 53 files — now including `scripts/`, `state/`, `cron/jobs.json`, tier backups).
+
+**Deviations:** NeuTTS voice cloning was built and abandoned — works (clone of Rizwan's voice generated from an 11-min sample, auto-selected clean segment) but ~72–84 s synthesis per reply on CPU is unusable live; reference files kept at `~/.local/share/shadow-neutts/` for a future async use. GPU offload for NeuTTS is blocked by the two-backend device-string bug + CPU torch build.
