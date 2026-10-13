@@ -31,6 +31,8 @@
 - **Spend:** $7.71 of the $12 OpenRouter cap.
 - **STT infra:** systemd drop-in `hermes-gateway-shadow.service.d/cuda.conf` injects `LD_LIBRARY_PATH` from `~/.cuda-libs`; without it faster-whisper falls back to CPU (works, slower). Whisper vocabulary bias lives in `stt.local.initial_prompt`.
 
+- **`cron doctor` warnings are expected:** after the laptop/WSL sleeps, the 30-min and 3-h gates log "last fire was catch-up after missed fire" (seen 14 Oct, 3.8-4.7 h late). They clear at the next on-time fire; the gates simply skip runs while asleep. Not a fault.
+
 ## 3. Protected files (md5s — check before and after any change)
 
 | File | md5 | Rule |
@@ -57,7 +59,7 @@
 ### C. Traps (verified; do not rediscover)
 1. `wsl.exe bash -lc '…'` eats `$variables` and breaks nested heredocs — write script files under `/mnt/d/Hermes/` and run them.
 2. Config only via `shadow config set` / `shadow tools` / `shadow cron edit` — a hand-edit torn write once restored a pre-lockdown "last known good" and dropped the entire Phase 5 config. Re-read every key after gateway restarts; check `backups/config/*.good`.
-3. Reasoning keys live under `agent:` (`agent.reasoning_overrides`); top-level `reasoning_effort` works, `agent.reasoning_effort` silently does nothing. Qwen needs `none` (`low`/`minimal` are ignored by it).
+3. Reasoning keys live under `agent:` (`agent.reasoning_effort`, `agent.reasoning_overrides`); `hermes_constants.resolve_reasoning_config` reads only those (line ~1125-1131), so a top-level `reasoning_effort` is silently ignored (live config: `agent.reasoning_effort: low`, top-level unset, Qwen override `none`). Qwen needs `none` (`low`/`minimal` are ignored by it). *(Corrected 14 Oct: an earlier version of this line said the opposite.)*
 4. `hermes cron run` on a paused job exits 0 without running — use `shadow-cron-trigger`. Per-job toolsets only via `cron/jobs.json` edit under its lock (`.jobs.lock`) with a backup.
 5. Skills top dir gets re-widened to 0700 by Hermes sync on use — protection = read-only contents + md5s + `background_review: false` + curator paused.
 6. The file tool blocks `.env` reads (by design), but there is no general path jail — the lockdown is toolset + SOUL rules.
