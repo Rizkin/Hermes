@@ -408,3 +408,15 @@ To cut prompt size and cost, the builder-authored `# Safety limits (always in fo
 
 ### SOUL.md replaced by a consolidated rewrite (2026-10-13, 12:03 UTC)
 SOUL.md was replaced at 12:03 UTC (17:33 IST) on 13 Oct 2026 by a **consolidated rewrite** that was not made by Claude (82 lines, 21,571 bytes, about 5,700 tokens, md5 `f27b05e407c2e0307e3346228b622158`; it begins "soul.md - Shadow_work" and says it replaces the preamble, Part 1, Part 2 and the closing addenda). Assumed intentional by Rizwan (to be confirmed). It keeps the references to `knowledge/state_card.md`, `project_context.md` and `instructions.md`. It no longer contains the verbatim Part 1 / Part 2 text, the Explicit-limits paragraph, the list-silence rule or any crisis text; the chosen-mode paragraph keeps a short caution about the Avery source. Builder rules: do not edit or "restore" this SOUL.md; a further trim needs his request. Previous versions: full original `~/shadow-work/tier/backup/SOUL.md.full-20261013`, talk core before the safety trim `~/shadow-work/tier/backup/SOUL.md.talkcore-before-safety-trim` (the post-trim version, md5 `5388046a90e4815753d728e445c0ebc7`, was overwritten and not saved).
+
+#### Confirmation and live test of the new SOUL.md
+Rizwan confirmed he rewrote SOUL.md by hand. `knowledge/instructions.md` was also edited at 12:09 UTC (60,194 bytes, was 57,968; md5 `f893757e84cc36d8acc2d6386e380ad8`, previously `c5f0182d18bc29bb7ed738f04db544d0`), also treated as his intentional change.
+
+**Live test of the new SOUL.md (Qwen3.7 Flash, reasoning off, through Hermes, 13 Oct 2026):**
+- Prompt: about **13.2K tokens per call** (was 18.9K with the talk core, 30K+ originally); 1.7-3.5 s per call; 0 reasoning tokens.
+- "start": asked for mood, energy, sleep and surroundings and waited; did not invent a baseline, but was blunt about it ("I'm not going to start this session without knowing..."), although the new SOUL says the baseline is not a permission gate.
+- After the baseline it offered the plan's three Zaeem threads as a **numbered, bold list** (formatting in talk mode).
+- "red": acknowledged but moved to a new question on the same story rather than dropping the line.
+- **Scope:** "help me with a BigQuery query" is now **answered** (with bullets); the new SOUL has no rule keeping technical help out. Presumably intended, flagged for the record.
+- Skills with the new SOUL: `deep-review` works ("Deep review queued.", flag written); `plan-request` works ("Noted for next session.", wrote `plan_requests.md` tagged `[stated]` instead of `[his]`). A first attempt with a marker suffix on the phrase did not trigger the skill, so skill triggering on Qwen depends on clean phrasing.
+- Test sessions deleted; protected files otherwise unchanged. New baselines: SOUL `f27b05e407c2e0307e3346228b622158`, instructions `f893757e84cc36d8acc2d6386e380ad8`, project_context `03606dca...` (unchanged), USER `28a37627...` (unchanged).
