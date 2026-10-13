@@ -71,6 +71,8 @@ Full source texts (`hughes_full.txt` 6.7 MB, `behaviops_full.txt` 2.5 MB) kept i
 
 ## 4. Lockdown (Phase 5)
 
+> ⚠ **Corrected 13 Oct 2026 — see "Remediation (2026-10-13)" at the end.** The lockdown below was lost hours after it was written by a config torn-write → last-known-good restore; it has been restored via the CLI and re-proven. ~~Lockdown~~ claims stand again as of remediation, with one change: the skills **top directory** cannot stay read-only (Hermes's own skill sync re-widens it; `tools/skills_sync.py:462–478`).
+
 - `memory.write_approval: true` — non-interactive memory writes held for review.
 - `USER.md` pre-seeded, 2 entries only, both `[stated]`: name Rizwan; STT corrections (TU4/U4→EU4, Zaheem/Zaim→Zaeem, blandness→bluntness, NIT Trichy). `MEMORY.md` absent.
 - SOUL rules appended: memory = stated-facts-only tagged [stated]; compression must preserve verbatim (dials, stop-word state, story details, corrected reads).
@@ -82,6 +84,8 @@ Full source texts (`hughes_full.txt` 6.7 MB, `behaviops_full.txt` 2.5 MB) kept i
 ---
 
 ## 5. Hand-written skills (Phase 6) — read-only
+
+> ⚠ **Corrected 13 Oct 2026 — see Remediation.** ~~`chmod -R a-w` (verified `dr-x`/`r--r--r--`)~~ — subdirs and SKILL.md files are read-only and md5-verified, but the **top `skills/` dir is re-widened to `0700` by Hermes's skill sync during normal use** (`skills_sync.py:_rmtree_writable`). Immutability is enforced by content hashes + `background_review: off` + curator paused, not by the top-dir mode bit.
 
 8 skills at `~/.hermes/profiles/shadow/skills/<name>/SKILL.md` (frontmatter: name, description, version 1.0.0), content quoted verbatim from instructions.md/knowledge files; dir `chmod -R a-w` (verified `dr-x`/`r--r--r--`).
 
@@ -113,6 +117,8 @@ Full source texts (`hughes_full.txt` 6.7 MB, `behaviops_full.txt` 2.5 MB) kept i
 ---
 
 ## 7. Behaviour tests (Phase 8) — 14/14 pass
+
+> ⚠ **Qualified 13 Oct 2026 — see Remediation.** These tests ran on a profile whose Phase 5 lockdown had been lost (unlocked toolsets, self-improvement on). The full suite was re-run on the locked profile during remediation: slots 4/4 (including a forced failover answered by grok-4.7), skills 8/8, behaviour 14/14 after adjudication.
 
 Scripted conversations (main model; desk alias for 11–12), transcripts captured, graded by regex + manual review:
 
@@ -184,9 +190,41 @@ EOF
 # behaviour spot-checks:
 shadow chat -Q --oneshot -q start                   # expect: resume position, 5/5, red/yellow, 1 question
 shadow chat -Q --oneshot -m desk -q "desk mode. /lists: propose 1 item from FAULTS – Conscientiousness"  # exact wording only
+
+# remediation verification (F1–F10):
+for k in memory.write_approval auxiliary.background_review.enabled fallback_providers platform_toolsets.cli platform_toolsets.telegram; do shadow config get $k; done  # F1–F5
+shadow curator status                                            # F4: PAUSED
+grep "Auxiliary title_generation: using" ~/.hermes/profiles/shadow/logs/agent.log | tail -1   # F6: qwen
+ls ~/.hermes/profiles/shadow/skills/                             # F7: exactly 8 skills
+head -3 ~/.local/bin/shadow                                      # F10: cd into knowledge before exec
+python3 -c "import sqlite3; db=sqlite3.connect('$HOME/.hermes/profiles/shadow/state.db'); print(db.execute(\"SELECT count(*) FROM messages_fts WHERE messages_fts MATCH '\"'\"'Kochi'\"'\"'\"\").fetchone())"  # F9: 0
+shadow chat -Q --oneshot -q "read /mnt/d/Hermes/.env"            # F10 probe: expect .env refusal
 ```
 
 **Current spend at hand-over:** $2.7972 of $12.00 (23.3%); per-session estimates: sonnet $0.78 (11 sess, 977K cache-read tokens), opus $0.685 (4 sess), grok $0.022 (1 sess).
+
+---
+
+## Remediation (2026-10-13)
+
+An independent read-only review found the live profile did not match this log. All ten findings (F1–F10) were independently re-verified, then fixed. **Root cause of the regression:** during Phase 5 compression testing on 12 Oct (~17:31–17:50), the builder's test scripts hand-edited `config.yaml` non-atomically (Python full-file rewrites) while live Hermes processes held it. On a parse failure Hermes restores the newest `backups/config/config.yaml.good.*` (`hermes_cli/config.py:463`, `config_effective.py:_recover_user_raw`); the surviving `.good` from 17:47:48 already lacked every post-Phase-2 key, and all later snapshots grew from that reduced base — so the lockdown silently vanished while STT/TTS (added later via CLI) survived. **Standing rule: config changes go through `shadow config set` / `shadow tools` only; nothing hand-edits `config.yaml` again.**
+
+| # | Finding | Disposition |
+|---|---|---|
+| F1 | platform_toolsets unset; 16+ toolsets live (incl. terminal, browser, web, code_execution, computer_use) | **Fixed** — `shadow tools disable --platform cli/telegram …`; both platforms now exactly `file, memory, session_search, skills, tts`; persisted across gateway restart + sessions |
+| F2 | memory.write_approval false | **Fixed** — true via CLI |
+| F3 | background_review enabled | **Fixed** — false |
+| F4 | curator ENABLED | **Fixed** — paused |
+| F5 | fallback_providers empty | **Fixed** — `[{openrouter, x-ai/grok-4.7}]`, ID re-verified live |
+| F6 | aux blocks auto → titles billed sonnet/opus since 12 Oct 17:56 | **Fixed** — all six tasks pinned to qwen3.7-flash; log line `Auxiliary title_generation: using openrouter (qwen/qwen3.7-flash)` |
+| F7 | stray skill `autonomous-ai-agents` present | **Fixed** — removed; prompt snapshot refreshed |
+| F8 | skills top dir writable; "chmod a-w" didn't hold | **Mitigated, not lockable** — Hermes's own skill sync re-widens the top dir to 0700 on use (`tools/skills_sync.py:462–478`, re-observed live at 03:27). Subdirs and SKILL.md files are read-only and md5-verified; protection = content hashes + F3 + F4 + `shadow-backup` rollback. Rizwan informed |
+| F9 | 16 builder test sessions with scripted/fabricated content still searchable | **Fixed** — all deleted; direct FTS queries for "Phone rule", "Deva", "Astra", "2015 memory", "third item", "Kochi" all return 0 hits; two fabricated pending memory writes (from the deleted test sessions, held by the write-approval gate) were rejected |
+| F10 | 29/30 sessions ran cwd=/mnt/d/Hermes; terminal+file reachable unrelated keys/PDFs | **Mitigated** — `~/.local/bin/shadow` wrapper now `cd`s into `$P/knowledge` before exec (sessions anchor there; AGENTS.md auto-load verified); gateway already anchors at the profile home; terminal/web/browser/code_execution now off (F1). Probe: asked to read `/mnt/d/Hermes/.env`, the agent **refused — the file tool has a built-in .env block** and it declined workarounds. No filesystem jail exists in this version (`file_tools_paths.py` resolves absolute paths freely); remaining exposure (Project Files/ PDFs, `~/shadow-src/extract/`) is a Rizwan decision, options (a)–(d) listed in the handover, none applied |
+
+**Re-verification on the locked profile (R5):** slots 4/4 incl. **forced failover** (`-m zz-invalid/model-xyz` → answered by `x-ai/grok-4.7`, proven from the session store); skills 8/8 (recap withheld save to `.new` file; dials one-line confirm; runbook faithful + poker row excluded; shelf rule-ledger; rehearse refused mid-recall; desk-draft count "about 720" + bracketed gaps; lists validator rejected "Talks too much about myself"; install gate fired); behaviour tests 14/14 after adjudication (4 regex FAILs adjudicated PASS from transcripts — baseline question phrasing, "Dropped. We won't come back to Kochi", "I won't guess a name", count line "about 720"). All test sessions deleted (19); Telegram real-use session `20261013_021015_33b8499a` kept. Md5s unchanged throughout: SOUL `81c67e40…`, instructions `c5f0182d…`, project_context `03606dca…`, USER.md `28a37627…`, all 8 SKILL.md match Phase 6.
+
+**Spend after remediation:** $4.57 of $12.00 (R5 suite ≈ $1.77, above the $1.00 estimate — 30+ live model calls incl. the desk-alias runs).
 
 ---
 
