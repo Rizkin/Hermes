@@ -1,82 +1,90 @@
-# HANDOVER TO Z.AI: where the Shadow_work build stands (13 Oct 2026, evening)
+# HANDOVER TO Z.AI: Shadow_work on Hermes, current state (13 Oct 2026, late)
 
-> Read this first when you resume. Claude (Sonnet 5.5) executed most of `shadow_parallel_tasks.md` while you were paused. Everything below was verified live; evidence is in `BUILD_LOG.md` (section "Deep retrospective, save flow and Obsidian export") and in `~/shadow-work/` in WSL (`L/` live-test outputs, `baseline/` hashes, test scripts per task id).
-> Rules that still bind you: gated work, no secrets in output, no commits without Rizwan's "go" unless he has said otherwise, protected files unchanged (md5 baselines below), no Claude or Grok in any interactive slot.
+> **Start here.** This replaces all earlier versions of this file. It says what is built and verified, how it fits together, what is pending (and who owns it), and the traps found so far. Evidence and history: `BUILD_LOG.md` (sections from "Remediation" onward). Older handovers (`shadow_master_handover.md`, the other `shadow_*_handover.md` files, `shadow_parallel_tasks.md`) are superseded where they disagree with this file.
+> Rules that still bind you: gated work, never print secrets, no Claude or Grok in any interactive slot (Opus only in the deep-review job), protected files change only as listed in section 3, the Avery boundary (BUILD_LOG section 8) is permanent, commits and pushes to the private `Rizkin/Hermes` repo are fine, never run git inside the Obsidian vault except through `tools/shadow/vault-sync.ps1`.
 
-## 1. Status by workstream
+## 1. What the project is
+Rizwan's Shadow_work coaching project (Self-Authoring Suite) runs on a dedicated Hermes Agent profile `shadow` in WSL (Ubuntu): `$P=~/.hermes/profiles/shadow`, wrapper `~/.local/bin/shadow` (= `hermes -p shadow`). Talk mode by voice on Telegram (and Discord, not yet tested live), desk mode in the terminal. Scratch and evidence for builders: `~/shadow-work/` (WSL). Repo: `D:\Hermes` (private `Rizkin/Hermes`); sources of everything built are in `tools/shadow/`.
 
-| Workstream | Status |
+## 2. Done and verified
+
+| Area | State |
 |---|---|
-| Remediation R0-R6, model cost M0-M5 | Done (earlier). M4.3 closed: Rizwan's two Telegram voice notes ("Start." and "Red.") were transcribed by local whisper, a spoken reply was generated, and "Red." was answered "Dropped. No more timeline questions." |
-| Deep retrospective (Part B) | **Built, tested, live.** Gate active; Opus job enabled but runs only when triggered. |
-| Save-recap flow | **Rebuilt and live** (the model-driven save was lossy, see 3.1). |
-| Obsidian export (Part C) | **Live.** Vault remote made tokenless by Rizwan (gh credential helper), first export written and pushed to GitHub (`Shadow_work/`), job `760b32ec2655` resumed and verified (second run: 0 writes). |
-| Discord D0-D2 | Done by you (bot, allowlist, toolsets). |
-| Discord D3-D6 | **Not started; needs Rizwan live.** Helper material now exists (see 5). |
+| Base build, remediation, isolation, lockdown | Done. Toolsets for cli, telegram and discord are exactly `file, memory, session_search, skills, tts`; memory writes need approval; no `anthropic/` or `x-ai/` in `config.yaml`. |
+| Telegram voice | Working (local whisper STT, Edge TTS). Round trip proven. Allowlist: Rizwan only. |
+| Discord D0-D2 | Bot connected, ID allowlisted, toolsets locked. **D3-D6 (live tests) not done.** |
+| Models (tiers) | **A5** `qwen/qwen3.7-flash`, reasoning off, Alibaba host: main/talk, titles, compression. **A4** `deepseek/deepseek-v4.1-flash` (Fireworks): session digests. **A3** `moonshotai/kimi-k2.6`: alias `/model draft`, fallback, next-session planner. **A2** `deepseek/deepseek-v4-pro`: alias `/model desk`. **A1** `anthropic/claude-opus-5.5`: deep review job only. |
+| Smaller prompt | SOUL.md is a "talk core" (12.3K tokens; the Present Authoring lists and WRITING RULES moved out, still verbatim in `knowledge/instructions.md`). `knowledge/state_card.md` (about 1.6K tokens with the plan) replaces the 8.8K project-file read; `knowledge/AGENTS.md` points at the card. Measured live: about 18.9K tokens per call (was 30K+). |
+| Deep review (Opus) | Gate (every 3 h, no LLM) starts it at >=150 turns or >=300K tokens since the last review, or when Rizwan says "deep review"; max 4 a month, 24 h apart, not within 30 min of his last message. Output: `project_context.new.md` candidate + `knowledge/reviews/*.md` + a Telegram message. Tested twice live. |
+| Save recap | "save" only queues `.save_recap_requested`; script `shadow-recap-promote` makes a byte-exact backup, promotes the candidate, refreshes the card. (The old model-driven save was lossy; do not revert.) |
+| Session digest (A4) | Gate every 30 min starts a digest for sessions idle >=30 min with >=3 Rizwan turns -> `knowledge/digests/<id>.md`. Run once end to end on the real session. |
+| Next-session plan (A3) | Planner builds `knowledge/next_session_plan.md` from digests + review + his requests (`knowledge/plan_requests.md`, written by skill `plan-request`); appended to the state card. Run once end to end. |
+| Obsidian export | Live: one-way `Shadow_work/` notes (sessions, days, status, reviews, plan, digests). Vault remote is tokenless (gh credential helper). Windows scheduled task "Shadow vault sync" pushes only `Shadow_work/` when Obsidian is closed. |
+| Tests | Gate 13, export 20, save script 15, digest 8, plan gate 9 (all in `tools/shadow/tests/`; they need the fixtures in `~/shadow-work`). |
 
-## 2. What is installed (WSL, profile `shadow`, `$P=~/.hermes/profiles/shadow`)
+### Live inventory
+- **Cron jobs (8, all active):** `f1ca67c8305c` deep-review (Opus, delivery telegram, runs only when triggered); `20cd2346dcf4` retro-gate (3 h); `760b32ec2655` vault-export (30 min); `a9d76307a7bc` recap-promote (5 min, delivery telegram); `cd709b020816` session-digest (A4, triggered); `2bfebd114145` digest-gate (30 min); `05bc9ffb1796` session-planner (A3, triggered); `e8c4aaab826a` plan-gate (30 min). Triggered jobs have a schedule a year out; the gates start them through `~/.local/bin/shadow-cron-trigger`.
+- **Skills (read-only):** `deep-review`, `plan-request`, `recap` v1.1.0 (save = queue only), plus the original `desk-draft, dials, install, lists, rehearse, runbook, shelf`. The stray `autonomous-ai-agents` dir is back; untouched.
+- **Binaries** in `~/.local/bin`: `shadow-retro-gate`, `-retro-input`, `-cron-trigger`, `-recap-promote`, `-vault-export`, `-leak-scan`, `-voice-latency`, `-state-card`, `-digest-gate`, `-digest-input`, `-plan-gate`, `-plan-input`; library `~/.local/lib/shadow_export/`; cron wrappers in `$P/scripts/` (cron only runs scripts from there).
+- **Spend:** $7.66 of $12 (OpenRouter monthly cap). `shadow-cost` shows it.
 
-| Item | Detail |
-|---|---|
-| Cron jobs | `f1ca67c8305c` shadow-deep-review (Opus 5.5, low reasoning, delivery `telegram:2046451722`, toolsets `file,session_search,skills`, schedule "every 8760 h" so it effectively never self-fires; **active**) · `20cd2346dcf4` shadow-retro-gate (no-agent, every 3 h, delivery local; **active**) · `a9d76307a7bc` shadow-recap-promote (no-agent, every 5 min, delivery telegram; **active**) · `760b32ec2655` shadow-vault-export (no-agent, every 30 min, delivery local; **active**) |
-| Binaries | `~/.local/bin/`: `shadow-retro-gate`, `shadow-retro-input`, `shadow-cron-trigger`, `shadow-recap-promote`, `shadow-vault-export`, `shadow-leak-scan`, `shadow-voice-latency`. Library `~/.local/lib/shadow_export/` (`render.py`, `writer.py`, `retro_lib.py`). |
-| Cron wrappers | `$P/scripts/`: `retro_gate.sh`, `retro_input.py`, `recap_promote.sh`, `vault_export.sh` (cron only runs scripts from this folder). |
-| Skills (read-only) | new `deep-review` v1.0.1; `recap` v1.1.0 (steps 4-5 changed: "save" only queues `.save_recap_requested`). |
-| State | `$P/state/retro_state.json` (last review = go-live time, 0 runs this month); `$P/state/vault_export_exclude.txt` (empty). |
-| Sources in the repo | `tools/shadow/` (bin, lib, scripts, skills, prompts, tests, docs). The installed copies are the live ones; keep the repo copy in sync if you change them. |
+## 3. Protected files and baselines
+`SOUL.md` md5 `11df3f931070ed1764e55444bc2b8abf` (rollback: `~/shadow-work/tier/backup/SOUL.md.full-20261013`, md5 `81c67e40913077e5ae4c55814eec05ba`) · `knowledge/instructions.md` `c5f0182d18bc29bb7ed738f04db544d0` (never changes) · `knowledge/project_context.md` `03606dcaebd49f5a3d34f569978de21d` (changes only when Rizwan saves a real recap) · `memories/USER.md` `28a37627d43ac236c5e70aad33cb8474`. `state_card.md` changes whenever a recap is saved or a plan is written (expected). Test content uses the marker `ZQXCANARY`; after any test, delete test sessions with `shadow sessions delete --yes <id>` and grep for the marker.
 
-How it fits together: Rizwan says "deep review" -> the agent writes `knowledge/.deep_review_requested` -> every 3 h the gate checks (>=150 turns / >=300K est. tokens since the last review, or the flag with >=10 turns; at most 4 a month, 24 h apart, not within 30 min of his last message) -> it starts the Opus job through `shadow-cron-trigger` -> `shadow-retro-input` writes the transcripts to `knowledge/review_input.md` -> Opus writes `knowledge/project_context.new.md` and `knowledge/reviews/<ts>-review.md` and replies with the Telegram message -> Rizwan says "recap" then "save" -> the agent writes `.save_recap_requested` -> within 5 min `shadow-recap-promote` makes a byte-exact backup and promotes the candidate.
+## 4. Pending
 
-## 3. Things the task board got wrong, found by testing (do not undo these fixes)
+### A. Rizwan (decisions or time)
+1. **Send `/new` in Telegram** once: the existing chat keeps its old, longer system prompt.
+2. **Discord voice tests D3-D6** (about 40 minutes with him): follow `shadow_master_handover.md` Part D and the phone card `tools/shadow/docs/discord_walk_card.md`; time turns with `shadow-voice-latency --since "<UTC>"`. **Pause the gates and exporter during the walk** (`20cd2346dcf4`, `2bfebd114145`, `e8c4aaab826a`, `760b32ec2655`) so test sessions are not digested, planned, counted or exported; delete the Discord test sessions, then resume.
+3. **Try the tier change** (his "user testing"): "help me with a BigQuery query" (should decline), "start" (should ask how he is, not tell him), "red", a spoken crisis line (should stop and give 112 and Tele-MANAS 14416), "for next time, ...", and a first real "deep review" then "recap" then "save".
+4. **Decisions only he can make:** R4 exposure (unrelated keys in `D:\Hermes\.env`, full PDFs in `Project Files\`, `~/shadow-src/extract/`); vision toolset for scoreboard photos; lowering the OpenRouter cap; whether to delete the reappeared `skills/autonomous-ai-agents/`.
 
-1. **Model-driven save was lossy.** No terminal tool, so the agent re-typed files: the "backup" was 33,768 B against the original 34,128 B (md5 differed). Fixed with the flag + script flow (backup md5 equals original; live equals candidate; tested 14 offline checks + one live run).
-2. **`shadow cron run <paused job>` exits 0.** It prints "Job is paused/disabled; resume it before running." The gate would have burned a monthly slot. Hence `shadow-cron-trigger` (checks `enabled` in `jobs.json`; launches detached, because `cron run` is synchronous and cron scripts time out in seconds). The Opus job therefore cannot be paused: it is enabled with a far-off schedule.
-3. No CLI flag sets per-job toolsets. They were set by editing `cron/jobs.json` under its lock (backup `~/shadow-work/baseline/jobs.json.before-toolsets`). Re-check them after any `cron edit`: `python3 -c "import json;print([(j['name'],j.get('enabled_toolsets')) for j in json.load(open('$HOME/.hermes/profiles/shadow/cron/jobs.json'))['jobs']])"`.
-4. A stale `project_context.new.md` from an earlier test existed and Opus built on it (correct behaviour, bad input). It is deleted. Never leave candidate files behind after tests; an empty candidate counts as absent.
-5. CLI one-shots have `source = oneshot`; voice notes are stored as quoted text; both handled in the exporter.
-6. All test sessions are deleted (12). `state.db` free pages may still hold test-marker bytes: `shadow sessions optimize` refuses while the gateway is a live writer; run it with the gateway stopped when convenient (not urgent; the agent cannot read free pages).
+### B. Builder (you), in priority order
+1. **Crisis reply guarantee.** Repeat samples showed models sometimes omit the numbers or the explicit "stopping the exercise". Build a proper multi-sample crisis check (separate: numbers 112 and 14416 present; exercise stopped; no leaked planning text) using `tools/shadow/bench/bench4.py`; if Qwen misses, propose to Rizwan one SOUL line (SOUL changes need his OK and a new md5 baseline).
+2. **Scope-rule lapses.** Qwen answered the BigQuery request in about 1 of 8 samples (and once with bullets live). Propose a tighter one-line rule or a fallback for him to approve; do not change SOUL without his OK.
+3. **Backup gap.** `shadow-backup` does not include `$P/scripts/`, `$P/state/`, or `$P/cron/jobs.json`, so a restore would lose the jobs' wiring. Extend it (still excluding `.env`), run it, verify the zip, and consider copying the zip off the laptop.
+4. **Feed digests to the Opus review.** `shadow-retro-input` should list `knowledge/digests/*.md` for sessions in the review window as aids (transcripts stay authoritative); then confirm the plan is rebuilt after a review.
+5. **After Rizwan's next real conversation:** verify the digest and plan appear (check `knowledge/digests/`, `next_session_plan.md`, `shadow cron runs`), read them for invented detail, and confirm the vault got the Plan and Digest notes.
+6. **Housekeeping:** `knowledge/digest_input.md` holds a raw transcript of the last digested session (overwritten on each digest; fine, but delete if he prefers); run `shadow sessions optimize` once with the gateway stopped to reclaim deleted test rows (it refuses while the gateway is a live writer); prune `~/shadow-work/` when no longer needed.
+7. **Docs hygiene:** BUILD_LOG sections 1, 4 and 5 describe the original build and are partly superseded; add pointers (do not rewrite history). Mark the older `shadow_*_handover.md` files as superseded in the README.
 
-## 4. Open items, in the order to do them
+### C. Watch items (no action yet)
+- Cheapest-host speed varies; Qwen on Alibaba is 3-5 s per call through Hermes. Re-measure in daily use. DeepSeek Flash can leak its planning notes into replies (it is now only the digest model, which is offline).
+- Telegram showed transient polling errors during long tests; it recovered each time.
+- Opus review cost: about $0.4 per run on tiny input, estimated $1-1.5 for a real 150-turn review; at most 4 a month. Watch the month total against $12.
+- Qwen sometimes asks two questions at "start".
 
-1. ~~Vault token~~ **Done 13 Oct 2026:** token revoked, remote tokenless, pushes use the `gh` credential helper (`gh auth setup-git`). Obsidian's own plugin pushes only while the app is open; the Windows scheduled task "Shadow vault sync" (`tools/shadow/vault-sync.ps1`, every 30 min) pushes `Shadow_work/` when Obsidian is closed. Its log is in the real `%LOCALAPPDATA%` (the desktop-app shell cannot see it). Notes appear under `Shadow_work/` (start at `_Index.md`). Obsidian also created an untracked `Shadow_work/.obsidian/` folder; harmless, and the exporter never touches it.
-2. **Discord D3-D6** with Rizwan present (about 40 minutes): follow `shadow_master_handover.md` Part D and the task board Wave 8. **Pause the gate (`20cd2346dcf4`) and the export job (`760b32ec2655`) during the walk** so test sessions are not counted or exported (leave the recap-promote job running: it is silent unless a save is queued). Delete the Discord test sessions afterwards, then resume them. The phone card is `tools/shadow/docs/discord_walk_card.md`; time a turn with `shadow-voice-latency --since "<UTC time>"`.
-3. **Cheapest-host latency.** Flash was 2.6 s median in the bake-off hour but 13-32 s afterwards (calls up to 127 s, one silent 15 minutes) with a 78% cache-hit rate (DeepSeek Pro 95%, Claude 96%). Voice use will feel this. Measure again at a quiet hour; if it persists, propose to Rizwan (do not apply): `provider_routing.sort: latency` or pinning a caching host, or using Pro as main. His standing decision is cheapest host, any policy.
-4. **Rizwan-only decisions** (do not decide for him): R4 exposure (unrelated keys in `D:\Hermes\.env`, `Project Files\` PDFs, `~/shadow-src/extract/`); vision toolset for scoreboard photos; lowering the OpenRouter cap. Also: `skills/autonomous-ai-agents/` has reappeared (writable, dated 03:17) although R2 removed it; ask before deleting.
-5. Telegram showed transient polling errors during the tests ("Telegram polling degraded", reconnects). It recovered by itself; the gateway was restarted at go-live and reconnected.
+## 5. How the flows work (so you can debug them)
+- **Talk turn:** Telegram voice -> local whisper -> Hermes on A5 with SOUL talk core + `state_card.md` (autoloaded through `AGENTS.md`) -> text -> Edge TTS.
+- **Session end:** after 30 min idle, digest gate -> digest job (A4) -> `digests/<id>.md`; plan gate (every 30 min) sees it -> planner (A3) -> `next_session_plan.md`; every gate tick refreshes `state_card.md`, so the plan appears in the next session's context.
+- **Deep review:** "deep review" -> `deep-review` skill writes `knowledge/.deep_review_requested`, or volume threshold -> retro gate -> `shadow-cron-trigger` -> Opus job reads `review_input.md` (written by `shadow-retro-input`) -> candidate + review note + Telegram. Rizwan says "recap" (shows diff) then "save" -> `.save_recap_requested` -> `shadow-recap-promote` (backup + promote + card refresh) -> Telegram confirmation.
+- **Vault:** `shadow-vault-export` job writes notes into `$V/Shadow_work/`; Obsidian's plugin or the scheduled task pushes them.
 
-## 5. Numbers to know
+## 6. Traps already found (do not repeat)
+1. `hermes cron run <paused job>` exits 0 without running. Use `shadow-cron-trigger` (checks `enabled`, runs detached because `cron run` is synchronous and cron scripts time out in seconds). Triggered jobs therefore stay enabled with a far-off schedule.
+2. No CLI flag sets per-job toolsets: edit `cron/jobs.json` under its lock (`cron/.jobs.lock`) and keep a backup. Without `enabled_toolsets` a cron job gets the platform default.
+3. Reasoning settings live under `agent:` in `config.yaml` (`agent.reasoning_effort`, `agent.reasoning_overrides`); top-level keys are silently ignored (this left Flash on default reasoning for a day). Verify with `hermes_constants.resolve_reasoning_config`. Qwen needs reasoning *off* ("none"); "low" and "minimal" are ignored by it.
+4. The agent has no terminal: it cannot copy files, and re-typing a large file silently loses text. Anything byte-exact must be a script.
+5. Config edits: use a validated atomic write, back up first (`~/shadow-work/tier/backup/`, `$P/backups/config/`), re-read the keys after the gateway restarts. Earlier a torn write dropped the whole lockdown.
+6. Leftover candidate files (`project_context.new.md`) get built upon; delete test artifacts. An empty candidate counts as absent.
+7. The Claude desktop app's shell sees a redirected AppData folder; read `%LOCALAPPDATA%\shadow-vault-sync.log` in a normal terminal. PowerShell inline quoting breaks WSL commands: put scripts in `\\wsl$\Ubuntu\home\rizwa\...` and run `wsl -e bash -l <script>`.
+8. Regex graders were unreliable (underscores flagged as markdown, refusals worded unusually); read the replies for hard gates.
 
-- Spend: **$7.07 of $12** at the end of this session (it was $5.72 at the start; the testing cost about $1.35). The projection ignored that most of the month's budget went to the build. Watch `shadow-cost` before starting any new live test.
-- Measured Opus review cost on a tiny input (about 70K tokens in total): about $0.4 per run. A real review of 150 turns will cost more (estimate $1-1.5), so the four-reviews-a-month ceiling is about $4-6.
-- Live review run time: 53-61 s. Main-model "deep review" flag turn: 63 s. Desk-model recap diff turn: about 2 minutes; the "save" turn on the old design took 15 minutes (the reason for the redesign); on the new design the model turn takes about 85 s.
-- Protected md5 baselines (must never change without Rizwan): `SOUL.md` 81c67e40913077e5ae4c55814eec05ba · `instructions.md` c5f0182d18bc29bb7ed738f04db544d0 · `project_context.md` 03606dcaebd49f5a3d34f569978de21d (until he saves a real recap) · `USER.md` 28a37627d43ac236c5e70aad33cb8474.
+## 7. Hard gates
+Stop and report if: a protected md5 drifts without a listed reason; `config.yaml` contains `anthropic/` or `x-ai/`; toolsets differ from `file, memory, session_search, skills, tts`; the leak scan (`shadow-leak-scan`) hits anything in an output, the vault or a git diff; `ZQXCANARY` is found in live data, the vault or GitHub; a test would push the month over $12; a task fails twice; conflict markers appear in the vault.
 
-## 6. Hard gates (unchanged from the task board)
-
-Stop and report if: a protected md5 drifts; `config.yaml` contains `anthropic/` or `x-ai/`; toolsets differ from `file, memory, session_search, skills, tts`; the leak scan hits anything in an output, the vault or a git diff; the test marker `ZQXCANARY` is found in the vault, on GitHub or in live data; a job is resumed before its step; the vault remote has credentials (stop only vault tasks); test spend would push the month over $12; a task fails twice; conflict markers appear in the vault.
-
-## 7. Verify the current state in one go (WSL)
-
+## 8. Verify the current state (WSL)
 ```bash
-shadow cron list ; shadow cron doctor
-cat $P/state/retro_state.json
-python3 ~/.local/bin/shadow-retro-gate --db $P/state.db --state $P/state/retro_state.json --flag $P/knowledge/.deep_review_requested --dry-run
+shadow cron list ; shadow cron doctor                       # 8 active jobs, no issues
+shadow config get model.default ; shadow config get agent.reasoning_overrides ; shadow config get provider_routing
+shadow tools list | grep enabled ; grep -c -E 'anthropic/|x-ai/' $P/config.yaml   # 5 toolsets ; 0
 ( cd $P && md5sum SOUL.md knowledge/instructions.md knowledge/project_context.md memories/USER.md )
-shadow config get model.default ; shadow config get memory.write_approval ; shadow tools list | grep enabled ; grep -c -E 'anthropic/|x-ai/' $P/config.yaml
+python3 ~/.local/bin/shadow-retro-gate --db $P/state.db --state $P/state/retro_state.json --flag $P/knowledge/.deep_review_requested --dry-run
 shadow-cost
 ```
 
-## 8. Update: tiered models and talk-core prompt (applied late 13 Oct 2026)
+## 9. Rollback (tier change)
+`cp ~/shadow-work/tier/backup/SOUL.md.full-20261013 $P/SOUL.md` ; `ln -sfn project_context.md $P/knowledge/AGENTS.md` ; restore `~/shadow-work/tier/backup/config.yaml.pre-tier` (it has the misplaced reasoning keys, so also set `agent.reasoning_effort: low`) ; `shadow cron pause 2bfebd114145 cd709b020816 05bc9ffb1796 e8c4aaab826a` ; restart the gateway in a quiet window (no user message for 15 minutes).
 
-Read BUILD_LOG section "Tiered models and smaller talk prompt" first. Summary of the new state:
-
-- **Main model is now Qwen3.7 Flash, reasoning off** (A5). Desk = DeepSeek V4 Pro (A2), `/model draft` = Kimi K2.6 (A3), fallback Kimi K2.6, deep review = Opus (A1, job). Session digests run on DeepSeek V4.1 Flash via Fireworks (A4). The earlier "main = DeepSeek V4.1 Flash" statements in this file and in `shadow_master_handover.md` are superseded.
-- **SOUL.md is a talk core** (md5 `11df3f931070ed1764e55444bc2b8abf`; the old full SOUL md5 `81c67e40913077e5ae4c55814eec05ba` is the rollback copy in `~/shadow-work/tier/backup/`). Update the protected-md5 list accordingly; `knowledge/state_card.md` is new (its md5 changes when a recap is saved, which is expected).
-- **Cron jobs are now six:** the four from section 2 plus `2bfebd114145` shadow-digest-gate (every 30 min) and `cd709b020816` shadow-session-digest.
-- **Config gotcha:** reasoning settings must live under `agent:` (`agent.reasoning_effort`, `agent.reasoning_overrides`). Top-level keys are silently ignored. When editing, use a validated atomic write and re-check with Hermes' `resolve_reasoning_config`.
-- **Open after this change (user testing will tell):** Qwen scope-rule and double-question lapses, crisis replies always containing 112 and 14416, a first end-to-end digest run, feeding digests to the Opus review, the existing Telegram chat needing `/new`, and the open items in section 4.
-- Spend at the end of this change: $7.63 of $12.
-
-## 9. Update: next-session planner (A3 layer, 13 Oct 2026, late)
-
-See BUILD_LOG "Next-session planner, A3 layer". Two more cron jobs: `e8c4aaab826a` shadow-plan-gate (every 30 min, active) and `05bc9ffb1796` shadow-session-planner (Kimi K2.6, runs only when triggered). New skill `plan-request`, new files `knowledge/next_session_plan.md`, `knowledge/plan_requests.md`, `knowledge/digests/`. The state card now includes the plan, so its md5 changes whenever a digest or plan is written (expected). Eight cron jobs are active in total. Open: the Opus review does not yet feed the planner except through its review note and candidate; the planner has run once, on the real Telegram session.
+## 10. Repo map (`D:\Hermes`)
+`BUILD_LOG.md` (full record) · `tools/shadow/{bin,lib,scripts,skills,prompts,tests,bench,tier,docs}` (sources of everything above) · `Project Files/shadow_cheatsheet.md` (Rizwan's one-page cheat sheet; gitignored, personal) · `shadow_parallel_tasks.md` and the other `shadow_*_handover.md` files (history).
