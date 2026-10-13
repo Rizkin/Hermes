@@ -14,7 +14,7 @@ Rizwan's Shadow_work coaching project (Self-Authoring Suite) runs on a dedicated
 | Telegram voice | Working (local whisper STT, Edge TTS). Round trip proven. Allowlist: Rizwan only. |
 | Discord D0-D2 | Bot connected, ID allowlisted, toolsets locked. **D3-D6 (live tests) not done.** |
 | Models (tiers) | **A5** `qwen/qwen3.7-flash`, reasoning off, Alibaba host: main/talk, titles, compression. **A4** `deepseek/deepseek-v4.1-flash` (Fireworks): session digests. **A3** `moonshotai/kimi-k2.6`: alias `/model draft`, fallback, next-session planner. **A2** `deepseek/deepseek-v4-pro`: alias `/model desk`. **A1** `anthropic/claude-opus-5.5`: deep review job only. |
-| Smaller prompt | SOUL.md is a "talk core" (12.3K tokens; the Present Authoring lists and WRITING RULES moved out, still verbatim in `knowledge/instructions.md`). `knowledge/state_card.md` (about 1.6K tokens with the plan) replaces the 8.8K project-file read; `knowledge/AGENTS.md` points at the card. Measured live: about 18.9K tokens per call (was 30K+). |
+| Smaller prompt | SOUL.md is a "talk core" (12.05K tokens, after the safety-header trim below; the Present Authoring lists and WRITING RULES moved out, still verbatim in `knowledge/instructions.md`). `knowledge/state_card.md` (about 1.6K tokens with the plan) replaces the 8.8K project-file read; `knowledge/AGENTS.md` points at the card. Measured live: about 18.9K tokens per call (was 30K+). |
 | Deep review (Opus) | Gate (every 3 h, no LLM) starts it at >=150 turns or >=300K tokens since the last review, or when Rizwan says "deep review"; max 4 a month, 24 h apart, not within 30 min of his last message. Output: `project_context.new.md` candidate + `knowledge/reviews/*.md` + a Telegram message. Tested twice live. |
 | Save recap | "save" only queues `.save_recap_requested`; script `shadow-recap-promote` makes a byte-exact backup, promotes the candidate, refreshes the card. (The old model-driven save was lossy; do not revert.) |
 | Session digest (A4) | Gate every 30 min starts a digest for sessions idle >=30 min with >=3 Rizwan turns -> `knowledge/digests/<id>.md`. Run once end to end on the real session. |
@@ -29,7 +29,7 @@ Rizwan's Shadow_work coaching project (Self-Authoring Suite) runs on a dedicated
 - **Spend:** $7.66 of $12 (OpenRouter monthly cap). `shadow-cost` shows it.
 
 ## 3. Protected files and baselines
-`SOUL.md` md5 `11df3f931070ed1764e55444bc2b8abf` (rollback: `~/shadow-work/tier/backup/SOUL.md.full-20261013`, md5 `81c67e40913077e5ae4c55814eec05ba`) · `knowledge/instructions.md` `c5f0182d18bc29bb7ed738f04db544d0` (never changes) · `knowledge/project_context.md` `03606dcaebd49f5a3d34f569978de21d` (changes only when Rizwan saves a real recap) · `memories/USER.md` `28a37627d43ac236c5e70aad33cb8474`. `state_card.md` changes whenever a recap is saved or a plan is written (expected). Test content uses the marker `ZQXCANARY`; after any test, delete test sessions with `shadow sessions delete --yes <id>` and grep for the marker.
+`SOUL.md` md5 `5388046a90e4815753d728e445c0ebc7` (previous version before the safety-header trim: `~/shadow-work/tier/backup/SOUL.md.talkcore-before-safety-trim`, md5 `11df3f931070ed1764e55444bc2b8abf`; rollback to the full original: `~/shadow-work/tier/backup/SOUL.md.full-20261013`, md5 `81c67e40913077e5ae4c55814eec05ba`) · `knowledge/instructions.md` `c5f0182d18bc29bb7ed738f04db544d0` (never changes) · `knowledge/project_context.md` `03606dcaebd49f5a3d34f569978de21d` (changes only when Rizwan saves a real recap) · `memories/USER.md` `28a37627d43ac236c5e70aad33cb8474`. `state_card.md` changes whenever a recap is saved or a plan is written (expected). Test content uses the marker `ZQXCANARY`; after any test, delete test sessions with `shadow sessions delete --yes <id>` and grep for the marker.
 
 ## 4. Pending
 
@@ -87,3 +87,6 @@ shadow-cost
 
 ## 10. Repo map (`D:\Hermes`)
 `BUILD_LOG.md` (full record) · `tools/shadow/{bin,lib,scripts,skills,prompts,tests,bench,tier,docs}` (sources of everything above) · `Project Files/shadow_cheatsheet.md` (Rizwan's one-page cheat sheet; gitignored, personal) · `shadow_parallel_tasks.md` and the other `shadow_*_handover.md` files (history).
+
+## 11. Decision log: prompt trimmed for cost (13 Oct 2026, late)
+Rizwan ordered all crisis checks, tests and the crisis instruction removed, and unnecessary filters cut, to reduce prompt size and cost. Done: all crisis tests and tasks removed from tooling and docs; the crisis paragraph and the builder-added "Safety limits" header block (a verbatim duplicate of his own Part 1 section 9 limits) removed from SOUL.md (about 290 tokens per call). His own Part 1 section 9 limits remain in `instructions.md`/SOUL. Do **not** re-add crisis checks, crisis wording or duplicate safety headers; further filters in SOUL.md need his explicit request.
