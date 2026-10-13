@@ -321,3 +321,11 @@ python3 ~/.local/bin/shadow-retro-gate --db ~/.hermes/profiles/shadow/state.db -
 python3 /mnt/d/Hermes/tools/shadow/tests/test_promote.py   # 14 checks (needs ~/shadow-work/baseline/project_context.md.orig)
 shadow-cost
 ```
+
+### Scheduled vault push without Obsidian (2026-10-13)
+
+`tools/shadow/vault-sync.ps1`, run by the Windows scheduled task **"Shadow vault sync"** every 30 minutes while Rizwan is logged in (action: `powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File D:\Hermes	ools\shadowault-sync.ps1`). It commits and pushes **only** `Shadow_work/` (never `Shadow_work/.obsidian`, never other vault files), leak-scans first through WSL (a hit aborts, exit 2), skips while Obsidian is running or git has an `index.lock`, never force-pushes, and on a rejected push merges once without rebase (conflict = abort and log). Log: `%LOCALAPPDATA%\shadow-vault-sync.log`.
+
+Tests on a throwaway repo: commits only the Shadow_work note (other notes and `.obsidian` untouched) and pushes; second run does nothing; a planted secret aborts with exit 2 and is not committed; skips while Obsidian is running. Live task: every scheduled run logged "skip: Obsidian is running" while Obsidian was open, and the task context can call WSL and the leak scan (verified).
+
+Gotcha recorded: the Claude desktop app's shell sees a **redirected AppData folder**, so it cannot read `%LOCALAPPDATA%\shadow-vault-sync.log`; read it in a normal terminal, or have a task copy it to `D:\`.
