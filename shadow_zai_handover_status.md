@@ -76,3 +76,7 @@ Read BUILD_LOG section "Tiered models and smaller talk prompt" first. Summary of
 - **Config gotcha:** reasoning settings must live under `agent:` (`agent.reasoning_effort`, `agent.reasoning_overrides`). Top-level keys are silently ignored. When editing, use a validated atomic write and re-check with Hermes' `resolve_reasoning_config`.
 - **Open after this change (user testing will tell):** Qwen scope-rule and double-question lapses, crisis replies always containing 112 and 14416, a first end-to-end digest run, feeding digests to the Opus review, the existing Telegram chat needing `/new`, and the open items in section 4.
 - Spend at the end of this change: $7.63 of $12.
+
+## 9. Update: next-session planner (A3 layer, 13 Oct 2026, late)
+
+See BUILD_LOG "Next-session planner, A3 layer". Two more cron jobs: `e8c4aaab826a` shadow-plan-gate (every 30 min, active) and `05bc9ffb1796` shadow-session-planner (Kimi K2.6, runs only when triggered). New skill `plan-request`, new files `knowledge/next_session_plan.md`, `knowledge/plan_requests.md`, `knowledge/digests/`. The state card now includes the plan, so its md5 changes whenever a digest or plan is written (expected). Eight cron jobs are active in total. Open: the Opus review does not yet feed the planner except through its review note and candidate; the planner has run once, on the real Telegram session.

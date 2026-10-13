@@ -63,6 +63,16 @@ def build(db_path, knowledge, exclude, now, min_turns):
         rel, text, title = R.render_review(os.path.basename(p), open(p, encoding="utf-8").read())
         files[rel] = text
         ctx["reviews"].append({"relpath": rel, "title": title})
+    plan = os.path.join(knowledge, "next_session_plan.md")
+    if os.path.exists(plan) and os.path.getsize(plan) > 0:
+        rel, text = R.render_note("Plan/Next session.md", "shadow-plan", "Next session plan", open(plan, encoding="utf-8").read())
+        files[rel] = text
+        ctx["plan"] = True
+    for p in sorted(glob.glob(os.path.join(knowledge, "digests", "*.md"))):
+        sid = os.path.basename(p)[:-3]
+        rel, text = R.render_note(f"Digests/{sid}.md", "shadow-digest", f"Digest {sid}", open(p, encoding="utf-8").read())
+        files[rel] = text
+        ctx.setdefault("digests", []).append({"relpath": rel, "title": f"Digest {sid}"})
     rel, text = R.render_index(ctx)
     files[rel] = text
     return files, keep, len(items)

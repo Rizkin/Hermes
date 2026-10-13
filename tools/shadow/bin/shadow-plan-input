@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+"""shadow-plan-input: print the manifest that heads the A3 planner's prompt (which files to read, where to write)."""
+import argparse, glob, os, sys
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument("--knowledge", required=True); a = ap.parse_args()
+    k = a.knowledge
+    newest = lambda pat, n: sorted(glob.glob(os.path.join(k, pat)), key=os.path.getmtime, reverse=True)[:n]
+    digests, reviews = newest("digests/*.md", 3), newest("reviews/*.md", 1)
+    req, prev = os.path.join(k, "plan_requests.md"), os.path.join(k, "next_session_plan.md")
+    if not digests and not reviews and not os.path.exists(req):
+        print("NOTHING TO PLAN FROM. Reply with exactly: [SILENT]"); return 0
+    print("SESSION PLAN INPUT READY")
+    print("digests (newest first, read all):"); [print("  - " + p) for p in digests] or print("  - none")
+    print("latest deep review note: " + (reviews[0] if reviews else "none"))
+    cand = os.path.join(k, "project_context.new.md")
+    print("unsaved candidate project_context.new.md: " + ("YES, read its 'What changed since last review' list only" if os.path.exists(cand) and os.path.getsize(cand) else "no"))
+    print("his standing requests (verbatim, highest priority): " + (req if os.path.exists(req) else "none"))
+    print("previous plan: " + (prev if os.path.exists(prev) else "none"))
+    print("state card: " + os.path.join(k, "state_card.md") + " (the saved position; it may already contain the previous plan)")
+    print("plan_output_path: " + prev)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

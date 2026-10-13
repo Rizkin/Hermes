@@ -375,3 +375,28 @@ md5sum ~/.hermes/profiles/shadow/SOUL.md          # 11df3f931070ed1764e55444bc2b
 shadow cron list                                   # 6 active jobs
 python3 ~/.local/bin/shadow-state-card --knowledge ~/.hermes/profiles/shadow/knowledge --dry-run
 ```
+
+---
+
+## Next-session planner, A3 layer (2026-10-13, late)
+
+Rizwan asked for a layer that reviews the latest session and deep-review output and plans the next session, leaving room for his own suggestions.
+
+### What it does
+| Piece | Detail |
+|---|---|
+| `shadow-plan-gate` (job `e8c4aaab826a`, every 30 min, no LLM) | Starts the planner when a digest, a deep review or his standing requests are newer than the plan, he has been idle 30 min, and it was not queued in the last 2 h. It also refreshes `state_card.md` so a new plan is visible. |
+| Job `shadow-session-planner` (`05bc9ffb1796`) | A3: `moonshotai/kimi-k2.6`, reasoning low, toolsets `file`, delivery local, schedule a year out (runs only when triggered). Reads the three newest digests, the newest review, an unsaved candidate's change list, his standing requests and the previous plan; writes `knowledge/next_session_plan.md` (at most 350 words): his own requests first, up to 3 suggested focuses with quoted evidence and named methods, open threads, hold-backs (red events, rejected topics, low baseline), decisions only he can make, and an instruction to the talk agent. |
+| Plan in the card | `shadow-state-card` appends the plan to `state_card.md`, which is auto-loaded (about +500 tokens per call, cached). The plan tells the agent to offer the top suggestion in one sentence after the baseline and let his answer win; never to treat the plan as fixed or reopen a hold-back topic. |
+| Skill `plan-request` v1.0.0 | "For next time...", "add to the plan", "put X on hold", "skip X next time" append a `[his]` line to `knowledge/plan_requests.md` and reply "Noted for next session." The planner copies those lines first and may not change or drop them. |
+| Exporter | `Shadow_work/Plan/Next session.md` and `Shadow_work/Digests/<id>.md` are exported to the vault and listed in `_Index.md`. |
+
+Chain: session ends -> digest (A4, Flash/Fireworks) -> plan (A3, Kimi) -> state card -> next "start". After a deep review the plan is rebuilt with the review's findings.
+
+### Tests
+Plan gate: 9 checks (no sources, new digest, failing trigger, record, no re-queue within 2 h, plan up to date, his new request makes it stale, manifest, empty). Exporter (20), save script (15) and digest (8) tests still pass. **End-to-end on the real session:** digest 16 s, plan 33 s; the plan correctly suggested resuming Zaeem with the three threads left open, put the red-dropped timeline question under Hold back, and listed his decisions; protected files unchanged.
+
+### Notes
+- The first digest (`knowledge/digests/20261013_021015_33b8499a.md`) and plan (`knowledge/next_session_plan.md`) are real outputs and were kept.
+- The plan is rebuilt after each new digest; his requests in `plan_requests.md` also trigger a rebuild.
+- Not built: showing the plan in Telegram automatically after it is written (it is visible to the agent at "start"); say "what is the plan" in a chat to ask for it.

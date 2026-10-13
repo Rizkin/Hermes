@@ -36,6 +36,9 @@ def main():
             "These are unedited copies of the sections of `project_context.md` needed to resume a session. "
             "For anything else (story material, hypotheses, scripts, trait tracking), read the full `project_context.md`.\n")
     body = head + "\n\n" + "\n\n".join(picked) + "\n"
+    plan = os.path.join(a.knowledge, "next_session_plan.md")
+    if os.path.exists(plan) and os.path.getsize(plan) > 0:
+        body += "\n---\n\n" + open(plan, encoding="utf-8").read().rstrip() + "\n"
     if a.dry_run:
         print(f"[dry-run] {len(body):,} chars ~{round(len(body)/3.8):,} tokens from {len(picked)} sections")
         return 0

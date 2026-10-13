@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""shadow-plan-gate: start the A3 session-planner job when there is new material and Rizwan has been idle.
+
+No LLM. New material = a digest (knowledge/digests/*.md), a deep review (knowledge/reviews/*.md) or his standing requests
+(knowledge/plan_requests.md) that is newer than knowledge/next_session_plan.md. Skips while he spoke <30 min ago and never
+re-queues within 2 h. Prints one JSON line (nothing with --quiet-skip when there is nothing to do).
+"""
+import argparse, datetime, glob, json, os, subprocess, sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib", "shadow_export"))
+sys.path.insert(0, os.path.expanduser("~/.local/lib/shadow_export"))
+import retro_lib as L  # noqa: E402
+
+IDLE_MIN, REQUEUE_H = 30, 2
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--db", required=True); ap.add_argument("--knowledge", required=True); ap.add_argument("--state", required=True)
+    ap.add_argument("--now"); ap.add_argument("--trigger-cmd"); ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--quiet-skip", action="store_true")
+    a = ap.parse_args()
+    now = L.parse_iso(a.now) if a.now else datetime.datetime.now(datetime.timezone.utc)
+    k = a.knowledge
+    srcs = glob.glob(os.path.join(k, "digests", "*.md")) + glob.glob(os.path.join(k, "reviews", "*.md"))
+    req = os.path.join(k, "plan_requests.md")
+    if os.path.exists(req):
+        srcs.append(req)
+    plan = os.path.join(k, "next_session_plan.md")
+
+    def skip(why):
+        if not a.quiet_skip:
+            print(json.dumps({"decision": "skip", "reason": why}))
+        return 0
+
+    if not srcs:
+        return skip("no digests, reviews or requests yet")
+    newest = max(os.path.getmtime(p) for p in srcs)
+    if os.path.exists(plan) and os.path.getmtime(plan) >= newest:
+        return skip("plan is up to date")
+    db = L.open_ro(a.db)
+    last_user = L.volume_since(db, 0)[2]
+    db.close()
+    if last_user and now.timestamp() - last_user < IDLE_MIN * 60:
+        return skip("Rizwan spoke in the last 30 minutes")
+    try:
+        st = json.load(open(a.state))
+    except FileNotFoundError:
+        st = {}
+    if st.get("queued_at") and (now - L.parse_iso(st["queued_at"])) < datetime.timedelta(hours=REQUEUE_H):
+        return skip("queued within the last 2 hours")
+    res = {"decision": "trigger", "sources": len(srcs)}
+    if a.dry_run or not a.trigger_cmd:
+        print(json.dumps(res)); return 0
+    p = subprocess.run(a.trigger_cmd, shell=True, capture_output=True, text=True)
+    if p.returncode != 0:
+        print(json.dumps(dict(res, triggered=False, error=(p.stdout + p.stderr)[-200:]))); return 2
+    st["queued_at"] = now.isoformat()
+    json.dump(st, open(a.state + ".tmp", "w")); os.replace(a.state + ".tmp", a.state)
+    print(json.dumps(dict(res, triggered=True)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

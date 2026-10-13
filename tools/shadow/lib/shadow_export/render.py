@@ -118,6 +118,10 @@ def render_index(ctx):
         L += ["## Status history", ""] + [f"- {_link(h['relpath'], h['title'])}" for h in sorted(ctx['history'], key=lambda h: h['title'], reverse=True)[:10]] + [""]
     if ctx.get("reviews"):
         L += ["## Deep reviews", ""] + [f"- {_link(r['relpath'], r['title'])}" for r in sorted(ctx['reviews'], key=lambda r: r['title'], reverse=True)[:10]] + [""]
+    if ctx.get("plan"):
+        L += ["## Next session", "", f"- {_link(ROOT + '/Plan/Next session', 'Plan for the next session')}", ""]
+    if ctx.get("digests"):
+        L += ["## Digests", ""] + [f"- {_link(d['relpath'], d['title'])}" for d in sorted(ctx['digests'], key=lambda d: d['title'], reverse=True)[:10]] + [""]
     L += ["## Recent sessions", ""]
     for i in sess[:15]:
         L.append(f"- {ist(i['start_ts']):%Y-%m-%d %H:%M} · {_link(i['relpath'], i['title'])} · {i['platform']} · {i['user_turns']} turns")
@@ -160,3 +164,13 @@ def render_review(filename, md_text):
           "date": date, "tags": ["shadow", "shadow/review"]}
     title = f"{date} deep review"
     return f"{ROOT}/Reviews/{safe(title)}.md", frontmatter(fm) + f"\n# {title}\n\n" + BANNER + "\n\n" + body.rstrip() + "\n", title
+
+
+def render_note(subpath, ntype, title, md_text):
+    """Generic generated note (plan, digest): frontmatter + banner + the file's text unchanged."""
+    fm = {"type": ntype, "title": title, "tags": ["shadow", "shadow/" + ntype.split("-")[-1]]}
+    return f"{ROOT}/{safe_path(subpath)}", frontmatter(fm) + f"\n# {title}\n\n" + BANNER + "\n\n" + md_text.rstrip() + "\n"
+
+
+def safe_path(p):
+    return "/".join(safe(x) for x in p.split("/"))
