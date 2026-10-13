@@ -280,7 +280,7 @@ Built by Claude (Sonnet 5.5) while Z.ai was paused, following `shadow_parallel_t
 | `shadow-recap-promote` + job (`a9d76307a7bc`) | cron | No-agent, every 5 min, silent unless a save is queued; delivers one plain line to Telegram when it acts. Byte-exact backup then promote. |
 | Skill `deep-review` v1.0.1 | `$P/skills` | "deep review" queues the flag file and replies "Deep review queued." Never calls a model or cron. |
 | Skill `recap` v1.1.0 | `$P/skills` | "save" now only queues `.save_recap_requested`; the script does the file work. |
-| `shadow-vault-export` + job (`760b32ec2655`) | cron | One-way Hermes -> `Shadow_work/` notes. **Job still paused** (vault remote contains a token, see open items). |
+| `shadow-vault-export` + job (`760b32ec2655`) | cron | One-way Hermes -> `Shadow_work/` notes. Job active since the first verified export. |
 | `shadow-leak-scan` | `~/.local/bin` | Secret / system-prompt / tool-JSON / test-marker scanner. |
 
 Decisions (Rizwan): fewer, bigger reviews (>=150 turns / 300K tokens, max 4 a month); Opus low reasoning; backfill real sessions; delete a note when its session is deleted; no Reference folder, no .base view; minimal stops.
@@ -308,7 +308,7 @@ Decisions (Rizwan): fewer, bigger reviews (>=150 turns / 300K tokens, max 4 a mo
 
 ### Open items
 
-- **Vault write blocked:** the vault's git remote URL contains a plaintext GitHub token (Rizwan to revoke it and reset the remote). Then resume job `760b32ec2655` after the first export (`~/shadow-work/V1/vw.sh` stages and scans it).
+- ~~Vault write blocked~~ **Resolved 2026-10-13 (evening):** Rizwan revoked the token and reset the remote; pushes now use `gh auth setup-git`. First export written (4 notes, 0 leak hits), pushed by obsidian-git (`Shadow_work/` on GitHub), job `760b32ec2655` resumed, first scheduled-style run wrote nothing.
 - Discord D3-D6 (needs Rizwan live), the R4 exposure decisions, vision toolset, lowering the OpenRouter cap.
 - Spend: $7.07 of $12 at the end of this session (the build and tests used most of the month). Opus reviews measure about $0.4 each on tiny input; a real 150-turn review will cost more (estimate $1-1.5).
 

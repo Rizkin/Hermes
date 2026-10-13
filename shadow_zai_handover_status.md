@@ -10,7 +10,7 @@
 | Remediation R0-R6, model cost M0-M5 | Done (earlier). M4.3 closed: Rizwan's two Telegram voice notes ("Start." and "Red.") were transcribed by local whisper, a spoken reply was generated, and "Red." was answered "Dropped. No more timeline questions." |
 | Deep retrospective (Part B) | **Built, tested, live.** Gate active; Opus job enabled but runs only when triggered. |
 | Save-recap flow | **Rebuilt and live** (the model-driven save was lossy, see 3.1). |
-| Obsidian export (Part C) | **Built and tested; job still PAUSED.** Blocked by the vault's git remote (see 4.1). A clean staged export exists. |
+| Obsidian export (Part C) | **Live.** Vault remote made tokenless by Rizwan (gh credential helper), first export written and pushed to GitHub (`Shadow_work/`), job `760b32ec2655` resumed and verified (second run: 0 writes). |
 | Discord D0-D2 | Done by you (bot, allowlist, toolsets). |
 | Discord D3-D6 | **Not started; needs Rizwan live.** Helper material now exists (see 5). |
 
@@ -18,7 +18,7 @@
 
 | Item | Detail |
 |---|---|
-| Cron jobs | `f1ca67c8305c` shadow-deep-review (Opus 5.5, low reasoning, delivery `telegram:2046451722`, toolsets `file,session_search,skills`, schedule "every 8760 h" so it effectively never self-fires; **active**) · `20cd2346dcf4` shadow-retro-gate (no-agent, every 3 h, delivery local; **active**) · `a9d76307a7bc` shadow-recap-promote (no-agent, every 5 min, delivery telegram; **active**) · `760b32ec2655` shadow-vault-export (no-agent, every 30 min, delivery local; **PAUSED**) |
+| Cron jobs | `f1ca67c8305c` shadow-deep-review (Opus 5.5, low reasoning, delivery `telegram:2046451722`, toolsets `file,session_search,skills`, schedule "every 8760 h" so it effectively never self-fires; **active**) · `20cd2346dcf4` shadow-retro-gate (no-agent, every 3 h, delivery local; **active**) · `a9d76307a7bc` shadow-recap-promote (no-agent, every 5 min, delivery telegram; **active**) · `760b32ec2655` shadow-vault-export (no-agent, every 30 min, delivery local; **active**) |
 | Binaries | `~/.local/bin/`: `shadow-retro-gate`, `shadow-retro-input`, `shadow-cron-trigger`, `shadow-recap-promote`, `shadow-vault-export`, `shadow-leak-scan`, `shadow-voice-latency`. Library `~/.local/lib/shadow_export/` (`render.py`, `writer.py`, `retro_lib.py`). |
 | Cron wrappers | `$P/scripts/`: `retro_gate.sh`, `retro_input.py`, `recap_promote.sh`, `vault_export.sh` (cron only runs scripts from this folder). |
 | Skills (read-only) | new `deep-review` v1.0.1; `recap` v1.1.0 (steps 4-5 changed: "save" only queues `.save_recap_requested`). |
@@ -38,14 +38,7 @@ How it fits together: Rizwan says "deep review" -> the agent writes `knowledge/.
 
 ## 4. Open items, in the order to do them
 
-1. **Vault token (Rizwan, then you).** `git -C /mnt/c/Users/rizwa/Documents/ObsidianVault remote -v` shows credentials in the URL (never print them; redact with `sed -E 's#//[^@/]+@#//<CREDS>@#'`). Rizwan must revoke the token on GitHub and reset the remote (`git remote set-url origin https://github.com/Rizkin/obsidian-vault.git`, with a new token held by Git Credential Manager or obsidian-git). When `TOKENLESS: yes`:
-   ```bash
-   bash ~/shadow-work/V1/vw.sh        # re-check, stage to ~/shadow-work/VW1/out, leak-scan (expect 0 hits)
-   shadow-vault-export --db $P/state.db --knowledge $P/knowledge --out /mnt/c/Users/rizwa/Documents/ObsidianVault/Shadow_work --exclude-file $P/state/vault_export_exclude.txt
-   # wait for the next obsidian-git cycle (<=15 min), then confirm on GitHub with gh (print no token)
-   shadow cron resume 760b32ec2655    # only after the first export is verified
-   ```
-   Do not run git in the vault. Never write outside `Shadow_work/`.
+1. ~~Vault token~~ **Done 13 Oct 2026:** token revoked, remote tokenless, pushes use the `gh` credential helper (`gh auth setup-git`). Obsidian only pushes while the app is open. Notes appear under `Shadow_work/` (start at `_Index.md`). Obsidian also created an untracked `Shadow_work/.obsidian/` folder; harmless, and the exporter never touches it.
 2. **Discord D3-D6** with Rizwan present (about 40 minutes): follow `shadow_master_handover.md` Part D and the task board Wave 8. **Pause the gate (`20cd2346dcf4`) and the export job (`760b32ec2655`) during the walk** so test sessions are not counted or exported (leave the recap-promote job running: it is silent unless a save is queued). Delete the Discord test sessions afterwards, then resume them. The phone card is `tools/shadow/docs/discord_walk_card.md`; time a turn with `shadow-voice-latency --since "<UTC time>"`.
 3. **Cheapest-host latency.** Flash was 2.6 s median in the bake-off hour but 13-32 s afterwards (calls up to 127 s, one silent 15 minutes) with a 78% cache-hit rate (DeepSeek Pro 95%, Claude 96%). Voice use will feel this. Measure again at a quiet hour; if it persists, propose to Rizwan (do not apply): `provider_routing.sort: latency` or pinning a caching host, or using Pro as main. His standing decision is cheapest host, any policy.
 4. **Rizwan-only decisions** (do not decide for him): R4 exposure (unrelated keys in `D:\Hermes\.env`, `Project Files\` PDFs, `~/shadow-src/extract/`); vision toolset for scoreboard photos; lowering the OpenRouter cap. Also: `skills/autonomous-ai-agents/` has reappeared (writable, dated 03:17) although R2 removed it; ask before deleting.
