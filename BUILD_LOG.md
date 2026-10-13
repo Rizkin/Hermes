@@ -23,6 +23,7 @@
 
 ---
 
+> ⚠ **Superseded twice** — by the 13 Oct model-cost change, then by Claude's tier restructure (see `shadow_zai_handover_status.md` §2, the current authority): A5 qwen-flash main (reasoning none, Alibaba host), A4 deepseek-v4.1-flash digests, A3 kimi-k2.6 draft/fallback/planner, A2 deepseek-v4-pro desk, A1 Opus deep-review only.
 ## 1. Model routing (Phase 2)
 
 > ⚠ **Superseded 13 Oct 2026 — see "Model cost change (2026-10-13)" at the end.** The Claude/Grok routing below was replaced by a bake-off decision: main `deepseek/deepseek-v4.1-flash`, desk `deepseek/deepseek-v4-pro`, fallback `moonshotai/kimi-k2.6`, auxiliaries unchanged (`qwen/qwen3.7-flash`). Sonnet 5.5 remains the reference model for the Phase 8/R5 behaviour baselines.
@@ -71,6 +72,7 @@ Full source texts (`hughes_full.txt` 6.7 MB, `behaviops_full.txt` 2.5 MB) kept i
 
 ---
 
+> ⚠ **Superseded 13 Oct** — the tier restructure moved reasoning under `agent:` (`agent.reasoning_overrides`, qwen `none`), replaced the models, and re-checked the toolsets (unchanged). The torn-write root cause below still stands.
 ## 4. Lockdown (Phase 5)
 
 > ⚠ **Corrected 13 Oct 2026 — see "Remediation (2026-10-13)" at the end.** The lockdown below was lost hours after it was written by a config torn-write → last-known-good restore; it has been restored via the CLI and re-proven. ~~Lockdown~~ claims stand again as of remediation, with one change: the skills **top directory** cannot stay read-only (Hermes's own skill sync re-widens it; `tools/skills_sync.py:462–478`).
@@ -85,6 +87,7 @@ Full source texts (`hughes_full.txt` 6.7 MB, `behaviops_full.txt` 2.5 MB) kept i
 
 ---
 
+> ⚠ **Extended 13 Oct** — `deep-review` and `plan-request` added (v1.1.0 recap); the skills top-dir finding below still holds (Hermes re-widens it on use).
 ## 5. Hand-written skills (Phase 6) — read-only
 
 > ⚠ **Corrected 13 Oct 2026 — see Remediation.** ~~`chmod -R a-w` (verified `dr-x`/`r--r--r--`)~~ — subdirs and SKILL.md files are read-only and md5-verified, but the **top `skills/` dir is re-widened to `0700` by Hermes's skill sync during normal use** (`skills_sync.py:_rmtree_writable`). Immutability is enforced by content hashes + `background_review: off` + curator paused, not by the top-dir mode bit.

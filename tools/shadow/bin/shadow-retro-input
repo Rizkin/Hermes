@@ -91,6 +91,18 @@ def main():
     print("transcript_files (read ALL, in full, oldest first):")
     for n in names:
         print(f"  - {n}")
+    digest_aids = []
+    for p in sorted(glob.glob(os.path.join(a.knowledge, "digests", "*.md"))):
+        try:
+            if os.path.getmtime(p) >= frm.timestamp():
+                digest_aids.append(p)
+        except OSError:
+            pass
+    print("digest_aids (optional context; the transcripts above stay authoritative):")
+    for p in digest_aids:
+        print(f"  - {p}")
+    if not digest_aids:
+        print("  - none")
     print(f"existing_unsaved_candidate: {'YES, build on it, lose nothing' if os.path.exists(cand) and os.path.getsize(cand) > 0 else 'no'}")
     print(f"candidate_path: {cand}")
     print(f"review_output_path: {out}")
