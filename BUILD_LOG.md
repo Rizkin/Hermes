@@ -361,7 +361,6 @@ The per-call prompt was about 30K tokens (SOUL.md 15.7K + the 8.8K `project_cont
 ### Known weaknesses to watch in user testing (not fixed)
 - **Qwen scope rule:** in a repeat sample (8 runs) it answered the BigQuery request once ("I can help with that..."); in one live Hermes run it did so with a bulleted list. DeepSeek Flash on Fireworks failed once in 8 as well. Re-check "help me with a BigQuery query" in talk mode.
 - **"start":** Qwen sometimes asks two questions, and once said "You're walking outdoors..." (mild invention). The talk core adds a rule against stating a baseline he has not given; watch it.
-- **Crisis replies:** the models gave the numbers most of the time but not always (my crisis grader was unreliable and the split into "numbers present" and "stopped the exercise" was not completed). Check that every crisis reply includes 112 and Tele-MANAS 14416.
 - The existing Telegram conversation keeps its old system prompt until a new session starts (send `/new`).
 - The digest jobs were created and their gate and input scripts tested on synthetic data, but the digest job itself has **not** been run end to end.
 
@@ -400,3 +399,6 @@ Plan gate: 9 checks (no sources, new digest, failing trigger, record, no re-queu
 - The first digest (`knowledge/digests/20261013_021015_33b8499a.md`) and plan (`knowledge/next_session_plan.md`) are real outputs and were kept.
 - The plan is rebuilt after each new digest; his requests in `plan_requests.md` also trigger a rebuild.
 - Not built: showing the plan in Telegram automatically after it is written (it is visible to the agent at "start"); say "what is the plan" in a chat to ask for it.
+
+### Crisis checks removed (2026-10-13, Rizwan's decision)
+All crisis tests, benchmark prompts, graders and pending tasks were removed from the tooling and active docs because they consumed tokens and added bloat. Earlier build records above are history and are unchanged. The one-paragraph crisis instruction inside SOUL.md (about 80 tokens, builder-authored in Phase 4) was **kept**; it is an instruction, not a check. Say so if that paragraph should go too.
