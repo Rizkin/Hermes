@@ -1,3 +1,5 @@
+> **SUPERSEDED (14 Oct 2026):** see `shadow_zai_handover_14oct.md` for the current Z.ai handover.
+
 # HANDOVER TO Z.AI: Shadow_work on Hermes, current state (13 Oct 2026, evening)
 
 > **Start here.** This replaces every earlier version of this file. It covers: what the project is, what is built and verified, the exact live inventory, what is pending and who owns each item, how the flows work, traps already found, hard gates, verification commands and rollback. History and evidence live in `BUILD_LOG.md` (sections from "Remediation" onward). The other `shadow_*_handover.md` files and `shadow_parallel_tasks.md` are history and are superseded wherever they disagree with this file.
